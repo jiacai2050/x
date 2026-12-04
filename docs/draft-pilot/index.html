@@ -1,406 +1,228 @@
 <!doctype html>
-<html lang="en" class="scroll-smooth">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Draft Pilot — Write Natural English Replies Anywhere</title>
+    <title>Draft Pilot | Write Natural English Replies Anywhere</title>
     <meta
       name="description"
-      content="Chrome extension that helps non-native English speakers write natural English replies on any website. Optimized for GitHub issues & PRs."
+      content="Browser extension that helps non-native English speakers write natural, context-aware English replies on any website, optimized for GitHub issues and PRs."
     />
-    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="icon" href="https://liujiacai.net/favicon.ico" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
     <script>
-      tailwind.config = {
-        darkMode: 'media',
-        theme: {
-          extend: {
-            colors: {
-              brand: '#16a34a',
-            },
-          },
-        },
-      };
+      (() => {
+        try {
+          const saved = localStorage.getItem('jiacai-theme');
+          if (saved === 'light' || saved === 'dark') {
+            document.documentElement.setAttribute('data-theme', saved);
+          }
+        } catch (_) {}
+      })();
     </script>
+    <link rel="stylesheet" href="../styles.css" />
   </head>
-  <body
-    class="bg-white dark:bg-gray-950 text-gray-900 dark:text-gray-100 antialiased"
-  >
-    <!-- Nav -->
-    <nav
-      class="border-b border-gray-200 dark:border-gray-800 bg-white/80 dark:bg-gray-950/80 backdrop-blur sticky top-0 z-50"
-    >
-      <div
-        class="max-w-5xl mx-auto px-6 py-4 flex items-center justify-between"
-      >
-        <a href="." class="text-xl font-bold text-brand">Draft Pilot</a>
-        <div
-          class="flex gap-6 text-sm font-medium text-gray-600 dark:text-gray-400"
-        >
-          <a href="." class="hover:text-brand transition">Home</a>
-          <a
-            href="https://github.com/jiacai2050/x/tree/main/draft-pilot"
-            class="hover:text-brand transition"
-            >GitHub</a
-          >
-          <a href="../" class="hover:text-brand transition">All Projects</a>
+  <body>
+    <nav id="site-nav" class="site-nav" aria-label="Primary">
+      <div class="container nav-inner">
+        <a href="." class="brand-wordmark">
+          <span class="brand-mark" aria-hidden="true"></span>
+          <span>Draft Pilot</span>
+        </a>
+
+        <div class="nav-actions">
+          <div class="nav-links">
+            <a href="." class="nav-link is-active">Home</a>
+            <a
+              href="https://github.com/jiacai2050/x/tree/main/draft-pilot"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="nav-link"
+            >GitHub</a>
+            <a href="../" class="nav-link">All Projects</a>
+          </div>
+
+          <button id="theme-toggle" class="theme-toggle" type="button" aria-label="Switch color theme">
+            <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3a7 7 0 009.79 9.79z" />
+            </svg>
+            <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <circle cx="12" cy="12" r="4" />
+              <path stroke-linecap="round" d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41" />
+            </svg>
+          </button>
         </div>
       </div>
     </nav>
 
-    <!-- Hero -->
-    <section class="max-w-5xl mx-auto px-6 pt-20 pb-16 text-center">
-      <h1 class="text-4xl sm:text-5xl font-extrabold tracking-tight">
-        Write Natural English Replies, Anywhere
-      </h1>
-      <p
-        class="mt-4 text-lg text-gray-600 dark:text-gray-400 max-w-2xl mx-auto"
-      >
-        Draft Pilot helps non-native English speakers write fluent,
-        context-aware replies on any website. Right-click, pick your intent, get
-        a polished draft in seconds.
-      </p>
-      <div class="mt-10 max-w-md mx-auto">
-        <div
-          class="rounded-xl overflow-hidden shadow-lg border border-gray-200 dark:border-gray-700"
-        >
+    <header class="hero">
+      <div class="container hero-inner">
+        <h1 class="hero-title hero-title-compact">
+          Write Natural English Replies, <span class="hero-accent">Anywhere.</span>
+        </h1>
+
+        <div class="hero-footer">
+          <p class="hero-summary">
+            Helps non-native English speakers draft fluent, context-aware replies on any website. Right-click, pick your intent, and get a polished draft in seconds.
+          </p>
+
+          <a
+            href="https://chromewebstore.google.com/detail/draft-pilot/dfopgklchlakdkacmilipchcolbialck"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="btn-primary"
+          >
+            <span>Add to Chrome</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-6-6l6 6-6 6" />
+            </svg>
+          </a>
+        </div>
+
+        <div class="action-strip">
+          <span class="action-muted">Also available for:</span>
+          <a
+            href="https://addons.mozilla.org/firefox/addon/draft-pilot/"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="action-link"
+          >Firefox</a>
+          <span class="action-muted">Microsoft Edge (coming soon)</span>
+        </div>
+
+        <div class="hero-stage">
           <img
             src="hero.webp"
-            alt="Draft Pilot — intent picker and generated draft preview"
-            class="w-full h-auto max-h-80 object-contain"
-            loading="lazy"
+            alt="Draft Pilot intent picker and generated draft preview"
           />
         </div>
       </div>
-      <div class="mt-10 flex flex-wrap justify-center gap-4">
-        <a
-          href="https://chromewebstore.google.com/detail/draft-pilot/dfopgklchlakdkacmilipchcolbialck"
-          target="_blank"
-          rel="noopener noreferrer"
-          class="inline-flex items-center gap-2 px-5 py-3 rounded-lg bg-brand text-white font-medium hover:bg-green-700 transition"
-        >
-          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
-            <path
-              d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8z"
-            />
-            <circle cx="12" cy="12" r="4" />
-          </svg>
-          Add to Chrome
-        </a>
-        <a
-          href="https://addons.mozilla.org/firefox/addon/draft-pilot/"
-          target="_blank"
-          rel="noopener noreferrer"
-          class="inline-flex items-center gap-2 px-5 py-3 rounded-lg bg-brand text-white font-medium hover:bg-green-700 transition"
-        >
-          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
-            <path
-              d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"
-            />
-          </svg>
-          Add to Firefox
-        </a>
-        <span
-          class="inline-flex items-center gap-2 px-5 py-3 rounded-lg bg-gray-200 dark:bg-gray-800 text-gray-500 dark:text-gray-400 font-medium cursor-default"
-        >
-          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
-            <path
-              d="M21 12c0-4.97-4.03-9-9-9S3 7.03 3 12s4.03 9 9 9 9-4.03 9-9zm-9 7c-3.87 0-7-3.13-7-7s3.13-7 7-7 7 3.13 7 7-3.13 7-7 7z"
-            />
-            <path d="M12 8l-4 4h3v4h2v-4h3z" />
-          </svg>
-          Edge — Coming Soon
-        </span>
-      </div>
-    </section>
+    </header>
 
-    <!-- How it works -->
-    <section class="bg-gray-50 dark:bg-gray-900 py-16">
-      <div class="max-w-5xl mx-auto px-6">
-        <h2 class="text-2xl font-bold text-center mb-10">How It Works</h2>
-        <div class="grid sm:grid-cols-4 gap-6">
-          <div class="text-center">
-            <div
-              class="w-12 h-12 rounded-full bg-green-100 dark:bg-green-900/50 text-brand flex items-center justify-center mx-auto mb-4 text-xl font-bold"
-            >
-              1
-            </div>
-            <h3 class="font-semibold mb-2">Right-Click</h3>
-            <p class="text-gray-600 dark:text-gray-400 text-sm">
-              Right-click any input box or press
-              <kbd
-                class="px-1.5 py-0.5 rounded bg-gray-200 dark:bg-gray-700 text-xs"
-                >Cmd+Shift+E</kbd
-              >
-            </p>
+    <main class="site-main">
+      <section class="section">
+        <div class="container">
+          <div class="section-header">
+            <h2 class="section-title">How It Works</h2>
           </div>
-          <div class="text-center">
-            <div
-              class="w-12 h-12 rounded-full bg-green-100 dark:bg-green-900/50 text-brand flex items-center justify-center mx-auto mb-4 text-xl font-bold"
-            >
-              2
-            </div>
-            <h3 class="font-semibold mb-2">Pick Intent</h3>
-            <p class="text-gray-600 dark:text-gray-400 text-sm">
-              Choose from 6 presets (agree, question, disagree...) or type
-              freely in Chinese/English.
-            </p>
-          </div>
-          <div class="text-center">
-            <div
-              class="w-12 h-12 rounded-full bg-green-100 dark:bg-green-900/50 text-brand flex items-center justify-center mx-auto mb-4 text-xl font-bold"
-            >
-              3
-            </div>
-            <h3 class="font-semibold mb-2">Get Draft</h3>
-            <p class="text-gray-600 dark:text-gray-400 text-sm">
-              AI generates a natural, context-aware English reply. Edit or
-              adjust tone as needed.
-            </p>
-          </div>
-          <div class="text-center">
-            <div
-              class="w-12 h-12 rounded-full bg-green-100 dark:bg-green-900/50 text-brand flex items-center justify-center mx-auto mb-4 text-xl font-bold"
-            >
-              4
-            </div>
-            <h3 class="font-semibold mb-2">Insert & Send</h3>
-            <p class="text-gray-600 dark:text-gray-400 text-sm">
-              One click inserts the draft into the input field. Review and
-              submit.
-            </p>
-          </div>
-        </div>
-      </div>
-    </section>
 
-    <!-- Features -->
-    <section class="py-16">
-      <div class="max-w-5xl mx-auto px-6">
-        <h2 class="text-2xl font-bold text-center mb-10">Features</h2>
-        <div class="grid sm:grid-cols-2 gap-8">
-          <div class="flex gap-4">
-            <div
-              class="w-10 h-10 shrink-0 rounded-lg bg-green-100 dark:bg-green-900/50 text-brand flex items-center justify-center"
-            >
-              <svg
-                class="w-5 h-5"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  d="M15 10.5a3 3 0 11-6 0 3 3 0 016 0z"
-                />
-                <path
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1115 0z"
-                />
-              </svg>
-            </div>
-            <div>
-              <h3 class="font-semibold mb-1">Context-Aware</h3>
-              <p class="text-gray-600 dark:text-gray-400 text-sm">
-                Auto-detects reply target — selected text, comment container, or
-                full page context via Readability.js.
+          <div class="grid-4">
+            <div class="grid-cell">
+              <p class="cell-step tabular">Step 1</p>
+              <h3 class="cell-title">Right-Click</h3>
+              <p class="cell-desc">
+                Right-click any input box or press <kbd>Cmd+Shift+E</kbd>.
               </p>
             </div>
-          </div>
-          <div class="flex gap-4">
-            <div
-              class="w-10 h-10 shrink-0 rounded-lg bg-green-100 dark:bg-green-900/50 text-brand flex items-center justify-center"
-            >
-              <svg
-                class="w-5 h-5"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  d="M6.75 7.5l3 2.25-3 2.25m4.5 0h3m-9 8.25h13.5A2.25 2.25 0 0021 18V6a2.25 2.25 0 00-2.25-2.25H5.25A2.25 2.25 0 003 6v12a2.25 2.25 0 002.25 2.25z"
-                />
-              </svg>
-            </div>
-            <div>
-              <h3 class="font-semibold mb-1">GitHub Deep Integration</h3>
-              <p class="text-gray-600 dark:text-gray-400 text-sm">
-                Extracts issue/PR title, body, and comments automatically. DOM
-                extraction + GitHub API fallback.
+            <div class="grid-cell">
+              <p class="cell-step tabular">Step 2</p>
+              <h3 class="cell-title">Pick Intent</h3>
+              <p class="cell-desc">
+                Choose from 6 presets (agree, question, disagree, suggest, add info, ask for help) or type freely in Chinese or English.
               </p>
             </div>
-          </div>
-          <div class="flex gap-4">
-            <div
-              class="w-10 h-10 shrink-0 rounded-lg bg-green-100 dark:bg-green-900/50 text-brand flex items-center justify-center"
-            >
-              <svg
-                class="w-5 h-5"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  d="M10.5 21l5.25-11.25L21 21m-9-3h7.5M3 5.621a48.474 48.474 0 016-.371m0 0c1.12 0 2.233.038 3.334.114M9 5.25V3m3.334 2.364C11.176 10.658 7.69 15.08 3 17.502m9.334-12.138c.896.061 1.785.147 2.666.257m-4.589 8.495a18.023 18.023 0 01-3.827-5.802"
-                />
-              </svg>
-            </div>
-            <div>
-              <h3 class="font-semibold mb-1">Intent-Driven</h3>
-              <p class="text-gray-600 dark:text-gray-400 text-sm">
-                6 presets (agree, question, disagree, suggest, add info, ask for
-                help) + free-form input in any language.
+            <div class="grid-cell">
+              <p class="cell-step tabular">Step 3</p>
+              <h3 class="cell-title">Get Draft</h3>
+              <p class="cell-desc">
+                Generates a natural, context-aware English reply. Edit or adjust tone as needed.
               </p>
             </div>
-          </div>
-          <div class="flex gap-4">
-            <div
-              class="w-10 h-10 shrink-0 rounded-lg bg-green-100 dark:bg-green-900/50 text-brand flex items-center justify-center"
-            >
-              <svg
-                class="w-5 h-5"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.324.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 011.37.49l1.296 2.247a1.125 1.125 0 01-.26 1.431l-1.003.827c-.293.24-.438.613-.431.992a6.759 6.759 0 010 .255c-.007.378.138.75.43.99l1.005.828c.424.35.534.954.26 1.43l-1.298 2.247a1.125 1.125 0 01-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.57 6.57 0 01-.22.128c-.331.183-.581.495-.644.869l-.213 1.28c-.09.543-.56.941-1.11.941h-2.594c-.55 0-1.02-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 01-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 01-1.369-.49l-1.297-2.247a1.125 1.125 0 01.26-1.431l1.004-.827c.292-.24.437-.613.43-.992a6.932 6.932 0 010-.255c.007-.378-.138-.75-.43-.99l-1.004-.828a1.125 1.125 0 01-.26-1.43l1.297-2.247a1.125 1.125 0 011.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.087.22-.128.332-.183.582-.495.644-.869l.214-1.281z"
-                />
-                <path
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
-                />
-              </svg>
-            </div>
-            <div>
-              <h3 class="font-semibold mb-1">Tone Adjustment</h3>
-              <p class="text-gray-600 dark:text-gray-400 text-sm">
-                Switch between formal, friendly, or concise styles with one
-                click after generation.
-              </p>
-            </div>
-          </div>
-          <div class="flex gap-4">
-            <div
-              class="w-10 h-10 shrink-0 rounded-lg bg-green-100 dark:bg-green-900/50 text-brand flex items-center justify-center"
-            >
-              <svg
-                class="w-5 h-5"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  d="M13.19 8.688a4.5 4.5 0 011.242 7.244l-4.5 4.5a4.5 4.5 0 01-6.364-6.364l1.757-1.757m9.193-9.193a4.5 4.5 0 016.364 6.364l-4.5 4.5a4.5 4.5 0 01-7.244-1.242"
-                />
-              </svg>
-            </div>
-            <div>
-              <h3 class="font-semibold mb-1">Any OpenAI-Compatible API</h3>
-              <p class="text-gray-600 dark:text-gray-400 text-sm">
-                Works with OpenAI, Anthropic, DeepSeek, Groq, Cloudflare AI
-                Gateway, local Ollama, and more.
-              </p>
-            </div>
-          </div>
-          <div class="flex gap-4">
-            <div
-              class="w-10 h-10 shrink-0 rounded-lg bg-green-100 dark:bg-green-900/50 text-brand flex items-center justify-center"
-            >
-              <svg
-                class="w-5 h-5"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z"
-                />
-              </svg>
-            </div>
-            <div>
-              <h3 class="font-semibold mb-1">Privacy First</h3>
-              <p class="text-gray-600 dark:text-gray-400 text-sm">
-                API keys stored locally only. No telemetry, no analytics. Data
-                only goes to your chosen LLM provider.
+            <div class="grid-cell">
+              <p class="cell-step tabular">Step 4</p>
+              <h3 class="cell-title">Insert &amp; Send</h3>
+              <p class="cell-desc">
+                One click inserts the draft straight into the input field for final review and submission.
               </p>
             </div>
           </div>
         </div>
-      </div>
-    </section>
+      </section>
 
-    <!-- Supported Platforms -->
-    <section class="bg-gray-50 dark:bg-gray-900 py-16">
-      <div class="max-w-5xl mx-auto px-6 text-center">
-        <h2 class="text-2xl font-bold mb-6">Works On Any Website</h2>
-        <p class="text-gray-600 dark:text-gray-400 mb-8 max-w-xl mx-auto">
-          Optimized for GitHub, but works everywhere — Gmail, Slack, forums, and
-          any site with an input field.
-        </p>
-        <div class="flex flex-wrap justify-center gap-3">
-          <span
-            class="px-4 py-2 rounded-lg bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-sm font-medium"
-            >GitHub Issues & PRs</span
-          >
-          <span
-            class="px-4 py-2 rounded-lg bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-sm font-medium"
-            >Gmail</span
-          >
-          <span
-            class="px-4 py-2 rounded-lg bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-sm font-medium"
-            >Slack</span
-          >
-          <span
-            class="px-4 py-2 rounded-lg bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-sm font-medium"
-            >Forums</span
-          >
-          <span
-            class="px-4 py-2 rounded-lg bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-sm font-medium"
-            >Any Website</span
-          >
+      <section class="section">
+        <div class="container">
+          <div class="section-header">
+            <h2 class="section-title">Features</h2>
+          </div>
+
+          <div class="grid-2">
+            <div class="grid-cell">
+              <h3 class="cell-title">Context-Aware</h3>
+              <p class="cell-desc">
+                Auto-detects the reply target from selected text, the active comment thread, or full page content via Readability.js.
+              </p>
+            </div>
+            <div class="grid-cell">
+              <h3 class="cell-title">GitHub Deep Integration</h3>
+              <p class="cell-desc">
+                Extracts issue and pull request titles, bodies, and comments automatically using DOM extraction with GitHub API fallback.
+              </p>
+            </div>
+            <div class="grid-cell">
+              <h3 class="cell-title">Intent-Driven</h3>
+              <p class="cell-desc">
+                Combines 6 quick presets with free-form intent notes in any language so you stay in control of the message.
+              </p>
+            </div>
+            <div class="grid-cell">
+              <h3 class="cell-title">Tone Adjustment</h3>
+              <p class="cell-desc">
+                Switch between formal, friendly, or concise phrasing with one click right after generation.
+              </p>
+            </div>
+            <div class="grid-cell">
+              <h3 class="cell-title">Any OpenAI-Compatible API</h3>
+              <p class="cell-desc">
+                Works with OpenAI, Anthropic, DeepSeek, Groq, Cloudflare AI Gateway, local Ollama, and custom endpoints.
+              </p>
+            </div>
+            <div class="grid-cell">
+              <h3 class="cell-title">Privacy First</h3>
+              <p class="cell-desc">
+                API keys stay local in your browser with zero telemetry or analytics. Requests go directly to your chosen LLM provider.
+              </p>
+            </div>
+          </div>
         </div>
-      </div>
-    </section>
+      </section>
 
-    <!-- Footer -->
-    <footer class="border-t border-gray-200 dark:border-gray-800 py-8">
-      <div
-        class="max-w-5xl mx-auto px-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-gray-500 dark:text-gray-400"
-      >
-        <p>
-          &copy; 2026
-          <a href="https://liujiacai.net" class="hover:text-brand"
-            >Jiacai Liu</a
-          >
-        </p>
-        <div class="flex gap-6">
-          <a
-            href="https://github.com/jiacai2050/x/tree/main/draft-pilot"
-            class="hover:text-brand"
-            >Source Code</a
-          >
-          <a href="../" class="hover:text-brand">All Projects</a>
+      <section class="section">
+        <div class="container">
+          <div class="section-header">
+            <div>
+              <h2 class="section-title">Works on Any Website</h2>
+              <p class="section-subtitle">
+                Optimized for GitHub discussions, while working seamlessly on any site with a text input field.
+              </p>
+            </div>
+          </div>
+
+          <ul class="plain-list">
+            <li>GitHub Issues &amp; PRs</li>
+            <li>Gmail</li>
+            <li>Slack</li>
+            <li>Technical Forums</li>
+            <li>Any Web Input</li>
+          </ul>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <p class="tabular">&copy; 2026 <a href="https://liujiacai.net" target="_blank" rel="noopener noreferrer">Jiacai Liu</a></p>
+        <div class="footer-links">
+          <a href="https://github.com/jiacai2050/x/tree/main/draft-pilot" target="_blank" rel="noopener noreferrer">Source Code</a>
+          <a href="../">All Projects</a>
         </div>
       </div>
     </footer>
+
+    <script src="../main.js" defer></script>
   </body>
 </html>

@@ -1,413 +1,187 @@
 <!doctype html>
-<html lang="en" class="scroll-smooth">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>
-      Qianliyan (千里眼) — Modern, Lightweight Native Database Client
-    </title>
+    <title>Qianliyan (千里眼) | Lightweight Native SQLite Client</title>
     <meta
       name="description"
-      content="Qianliyan is a lightweight, blazing-fast SQLite client powered by a native Zig core engine. Built for macOS with SwiftUI, with a 100% client-side WebAssembly viewer."
+      content="Qianliyan is a lightweight, fast SQLite client powered by a native Zig core engine. Built for macOS with SwiftUI, with a 100% client-side WebAssembly viewer."
     />
-    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="icon" href="https://liujiacai.net/favicon.ico" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
     <script>
-      tailwind.config = {
-        darkMode: 'media',
-        theme: {
-          extend: {
-            colors: {
-              brand: '#4f46e5',
-            },
-          },
-        },
-      };
+      (() => {
+        try {
+          const saved = localStorage.getItem('jiacai-theme');
+          if (saved === 'light' || saved === 'dark') {
+            document.documentElement.setAttribute('data-theme', saved);
+          }
+        } catch (_) {}
+      })();
     </script>
+    <link rel="stylesheet" href="../styles.css" />
   </head>
-  <body
-    class="bg-white dark:bg-gray-950 text-gray-900 dark:text-gray-100 antialiased min-h-screen flex flex-col"
-  >
-    <!-- Nav -->
-    <nav
-      class="border-b border-gray-200 dark:border-gray-800 bg-white/80 dark:bg-gray-950/80 backdrop-blur sticky top-0 z-50"
-    >
-      <div
-        class="max-w-5xl mx-auto px-6 py-4 flex items-center justify-between"
-      >
-        <a
-          href="."
-          class="flex items-center gap-2 text-xl font-bold text-brand"
-        >
-          <svg
-            class="w-6 h-6 text-brand"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-          >
-            <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
-            <circle cx="12" cy="12" r="3" />
-          </svg>
-          <span
-            >Qianliyan
-            <span class="text-sm font-normal text-gray-500 dark:text-gray-400"
-              >千里眼</span
-            ></span
-          >
+  <body>
+    <nav id="site-nav" class="site-nav" aria-label="Primary">
+      <div class="container nav-inner">
+        <a href="." class="brand-wordmark">
+          <span class="brand-mark" aria-hidden="true"></span>
+          <span>Qianliyan</span>
+          <span class="brand-sub">千里眼</span>
         </a>
-        <div
-          class="flex items-center gap-6 text-sm font-medium text-gray-600 dark:text-gray-400"
-        >
-          <a href="." class="text-brand font-semibold">Home</a>
-          <a
-            href="web/"
-            class="hover:text-brand transition flex items-center gap-1.5"
-          >
-            <span>Try Online</span>
-            <span
-              class="text-[10px] px-1.5 py-0.5 rounded bg-amber-100 dark:bg-amber-950/80 text-amber-700 dark:text-amber-300 font-mono font-semibold"
-              >Wasm</span
-            >
-          </a>
-          <a
-            href="https://github.com/jiacai2050/x/tree/main/qianliyan"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="hover:text-brand transition"
-            >GitHub</a
-          >
-          <a href="../" class="hover:text-brand transition">All Projects</a>
+
+        <div class="nav-actions">
+          <div class="nav-links">
+            <a href="." class="nav-link is-active">Home</a>
+            <a href="web/" class="nav-link nav-link-accent">Try Online (Wasm)</a>
+            <a
+              href="https://github.com/jiacai2050/x/tree/main/qianliyan"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="nav-link"
+            >GitHub</a>
+            <a href="../" class="nav-link nav-hide-sm">All Projects</a>
+          </div>
+
+          <button id="theme-toggle" class="theme-toggle" type="button" aria-label="Switch color theme">
+            <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3a7 7 0 009.79 9.79z" />
+            </svg>
+            <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <circle cx="12" cy="12" r="4" />
+              <path stroke-linecap="round" d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41" />
+            </svg>
+          </button>
         </div>
       </div>
     </nav>
 
-    <!-- Hero -->
-    <section class="max-w-5xl mx-auto px-6 pt-16 pb-12 text-center">
-      <div
-        class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-medium bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 mb-6"
-      >
-        <span class="w-2 h-2 rounded-full bg-indigo-500 animate-pulse"></span>
-        <span
-          >macOS Native App + In-Browser WebAssembly · Shared Zig Engine</span
-        >
-      </div>
+    <header class="hero">
+      <div class="container hero-inner">
+        <h1 class="hero-title hero-title-compact">
+          Qianliyan <span class="hero-accent">(千里眼)</span>
+        </h1>
 
-      <h1 class="text-4xl sm:text-5xl font-extrabold tracking-tight">
-        Qianliyan (千里眼)
-      </h1>
-      <p class="mt-3 text-xl text-indigo-600 dark:text-indigo-400 font-medium">
-        A Lightweight, Blazing-Fast Native Database Client
-      </p>
-      <p
-        class="mt-4 text-base sm:text-lg text-gray-600 dark:text-gray-400 max-w-2xl mx-auto"
-      >
-        Native SQLite client for macOS and the Web, powered by a unified
-        <strong>Zig</strong> core engine.
-      </p>
-
-      <!-- Action Buttons -->
-      <div class="mt-8 flex flex-wrap justify-center items-center gap-4">
-        <!-- Online Demo -->
-        <a
-          href="web/"
-          class="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-brand text-white font-semibold hover:bg-indigo-700 shadow-md shadow-indigo-500/20 transition transform active:scale-95"
-        >
-          <svg
-            class="w-5 h-5"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-          >
-            <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
-          </svg>
-          <span>Try Online (WebAssembly)</span>
-        </a>
-
-        <!-- macOS Download Link -->
-        <a
-          href="https://github.com/jiacai2050/x/releases?q=qianliyan"
-          target="_blank"
-          rel="noopener noreferrer"
-          class="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-gray-100 dark:bg-gray-800/90 text-gray-700 dark:text-gray-200 font-semibold border border-gray-300 dark:border-gray-700 hover:bg-gray-200 dark:hover:bg-gray-700 transition"
-        >
-          <svg
-            class="w-5 h-5 text-gray-600 dark:text-gray-300"
-            viewBox="0 0 24 24"
-            fill="currentColor"
-          >
-            <path
-              d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.97 6.37c.63-.77 1.06-1.85.94-2.93-.93.04-2.07.63-2.73 1.4-.58.67-1.09 1.76-.95 2.81 1.04.08 2.11-.51 2.74-1.28z"
-            />
-          </svg>
-          <span>Download for macOS (DMG)</span>
-        </a>
-
-        <!-- GitHub -->
-        <a
-          href="https://github.com/jiacai2050/x/tree/main/qianliyan"
-          target="_blank"
-          rel="noopener noreferrer"
-          class="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-gray-50 dark:bg-gray-900 text-gray-700 dark:text-gray-300 font-medium border border-gray-200 dark:border-gray-800 hover:border-gray-400 dark:hover:border-gray-600 transition"
-        >
-          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
-            <path
-              fill-rule="evenodd"
-              clip-rule="evenodd"
-              d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"
-            />
-          </svg>
-          <span>View Source</span>
-        </a>
-      </div>
-    </section>
-
-    <!-- Architecture Section -->
-    <section class="max-w-4xl mx-auto px-6 py-8">
-      <div
-        class="rounded-2xl border border-gray-200 dark:border-gray-800 bg-gray-50/70 dark:bg-gray-900/40 p-6 sm:p-8"
-      >
-        <h2
-          class="text-lg font-bold text-gray-900 dark:text-gray-100 flex items-center gap-2"
-        >
-          <svg
-            class="w-5 h-5 text-brand"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-          >
-            <rect width="18" height="18" x="3" y="3" rx="2" />
-            <path d="M3 9h18" />
-            <path d="M9 21V9" />
-          </svg>
-          <span>Dual-Target Architecture</span>
-        </h2>
-        <p class="mt-2 text-sm text-gray-600 dark:text-gray-400">
-          The core SQLite engine, type serialization, and connection pool are
-          implemented in pure Zig. The macOS desktop app communicates via native
-          C-ABI, while the web viewer runs the identical core compiled to
-          WebAssembly (WASI).
-        </p>
-
-        <div
-          class="mt-5 bg-gray-900 text-gray-200 p-4 rounded-xl font-mono text-xs overflow-x-auto leading-relaxed shadow-inner"
-        >
-          <pre>
-macOS GUI (SwiftUI) ──[C-ABI]─┐
-                              ├──> Zig Core (stdgo.database.sql) ────> SQLite Engine
-Web Browser (HTML/JS) ─[Wasm]─┘</pre
-          >
-        </div>
-      </div>
-    </section>
-
-    <!-- Key Features -->
-    <section class="max-w-5xl mx-auto px-6 py-12">
-      <h2 class="text-2xl font-bold tracking-tight text-center mb-8">
-        Key Features
-      </h2>
-      <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
-        <!-- Feature 1 -->
-        <div
-          class="rounded-2xl border border-gray-200 dark:border-gray-800 p-6 bg-white dark:bg-gray-900/60 shadow-sm"
-        >
-          <div
-            class="w-10 h-10 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center font-bold mb-4"
-          >
-            <svg
-              class="w-5 h-5"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-            >
-              <path
-                d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"
-              />
-            </svg>
-          </div>
-          <h3 class="font-semibold text-base">Native macOS Performance</h3>
-          <p
-            class="mt-2 text-sm text-gray-600 dark:text-gray-400 leading-relaxed"
-          >
-            Pure SwiftUI interface. Sub-second startup, low memory footprint,
-            system dark mode integration, and zero Electron bloat.
+        <div class="hero-footer">
+          <p class="hero-summary">
+            A lightweight, fast native SQLite client for macOS and the Web, powered by one shared Zig core engine compiled to C-ABI and WebAssembly.
           </p>
-        </div>
 
-        <!-- Feature 2 -->
-        <div
-          class="rounded-2xl border border-gray-200 dark:border-gray-800 p-6 bg-white dark:bg-gray-900/60 shadow-sm"
-        >
-          <div
-            class="w-10 h-10 rounded-xl bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 flex items-center justify-center font-bold mb-4"
-          >
-            <svg
-              class="w-5 h-5"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-            >
-              <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
+          <a href="web/" class="btn-primary">
+            <span>Try Online (WebAssembly)</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-6-6l6 6-6 6" />
             </svg>
-          </div>
-          <h3 class="font-semibold text-base">100% Client-Side Privacy</h3>
-          <p
-            class="mt-2 text-sm text-gray-600 dark:text-gray-400 leading-relaxed"
-          >
-            The Web viewer executes entirely inside browser Wasm memory with
-            zero cloud uploads. The macOS app accesses files directly with zero
-            telemetry.
-          </p>
+          </a>
         </div>
 
-        <!-- Feature 3 -->
-        <div
-          class="rounded-2xl border border-gray-200 dark:border-gray-800 p-6 bg-white dark:bg-gray-900/60 shadow-sm"
-        >
-          <div
-            class="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center font-bold mb-4"
-          >
-            <svg
-              class="w-5 h-5"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-            >
-              <rect width="18" height="18" x="3" y="3" rx="2" />
-              <path d="M3 9h18" />
-              <path d="M3 15h18" />
-              <path d="M9 3v18" />
-              <path d="M15 3v18" />
-            </svg>
-          </div>
-          <h3 class="font-semibold text-base">Multi-Tab SQL Editor</h3>
-          <p
-            class="mt-2 text-sm text-gray-600 dark:text-gray-400 leading-relaxed"
-          >
-            Multiple concurrent query tabs, sub-millisecond execution metrics,
-            query history tracking, and thread-safe cancellation (<kbd
-              class="px-1 py-0.5 rounded bg-gray-100 dark:bg-gray-800 border text-xs"
-              >⌘.</kbd
-            >).
-          </p>
-        </div>
-
-        <!-- Feature 4 -->
-        <div
-          class="rounded-2xl border border-gray-200 dark:border-gray-800 p-6 bg-white dark:bg-gray-900/60 shadow-sm"
-        >
-          <div
-            class="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center font-bold mb-4"
-          >
-            <svg
-              class="w-5 h-5"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-            >
-              <path
-                d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z"
-              />
-            </svg>
-          </div>
-          <h3 class="font-semibold text-base">Schema & DDL Inspector</h3>
-          <p
-            class="mt-2 text-sm text-gray-600 dark:text-gray-400 leading-relaxed"
-          >
-            Hierarchical schema navigation for tables, column types,
-            primary/foreign keys, and indexes, with one-click inspection of raw
-            <code>CREATE TABLE</code> DDL.
-          </p>
-        </div>
-
-        <!-- Feature 5 -->
-        <div
-          class="rounded-2xl border border-gray-200 dark:border-gray-800 p-6 bg-white dark:bg-gray-900/60 shadow-sm"
-        >
-          <div
-            class="w-10 h-10 rounded-xl bg-purple-50 dark:bg-purple-950/60 text-purple-600 dark:text-purple-400 flex items-center justify-center font-bold mb-4"
-          >
-            <svg
-              class="w-5 h-5"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-            >
-              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-              <polyline points="7 10 12 15 17 10" />
-              <line x1="12" y1="15" y2="3" />
-            </svg>
-          </div>
-          <h3 class="font-semibold text-base">Smooth Grid & Export</h3>
-          <p
-            class="mt-2 text-sm text-gray-600 dark:text-gray-400 leading-relaxed"
-          >
-            Fast two-way scrollable table with adaptive column sizing, cell and
-            row copying, and instant export of query results to CSV or formatted
-            JSON.
-          </p>
-        </div>
-
-        <!-- Feature 6 -->
-        <div
-          class="rounded-2xl border border-gray-200 dark:border-gray-800 p-6 bg-white dark:bg-gray-900/60 shadow-sm"
-        >
-          <div
-            class="w-10 h-10 rounded-xl bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 flex items-center justify-center font-bold mb-4"
-          >
-            <svg
-              class="w-5 h-5"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-            >
-              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-            </svg>
-          </div>
-          <h3 class="font-semibold text-base">Instant Sample Database</h3>
-          <p
-            class="mt-2 text-sm text-gray-600 dark:text-gray-400 leading-relaxed"
-          >
-            Spin up an in-memory e-commerce database with one click. Test schema
-            browsing, complex multi-table JOINs, and query metrics with zero
-            setup.
-          </p>
-        </div>
-      </div>
-    </section>
-
-    <!-- Footer -->
-    <footer
-      class="mt-auto border-t border-gray-200 dark:border-gray-800 py-8 text-center text-xs text-gray-500"
-    >
-      <div
-        class="max-w-5xl mx-auto px-6 flex flex-col sm:flex-row items-center justify-between gap-4"
-      >
-        <div>
-          © 2026 Qianliyan by
+        <div class="action-strip">
           <a
-            href="https://jiacai2050.github.io/"
-            class="underline hover:text-brand"
-            >Jiacai Liu</a
-          >. Open source under MIT.
-        </div>
-        <div class="flex gap-4">
-          <a href="web/" class="hover:text-brand transition">Try Online</a>
+            href="https://github.com/jiacai2050/x/releases?q=qianliyan"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="action-link"
+          >Download for macOS (DMG)</a>
           <a
             href="https://github.com/jiacai2050/x/tree/main/qianliyan"
-            class="hover:text-brand transition"
-            >GitHub</a
-          >
-          <a href="../" class="hover:text-brand transition">All Projects</a>
+            target="_blank"
+            rel="noopener noreferrer"
+            class="action-link"
+          >View Source on GitHub</a>
+        </div>
+      </div>
+    </header>
+
+    <main class="site-main">
+      <section class="section">
+        <div class="container">
+          <div class="section-header">
+            <div>
+              <h2 class="section-title">Dual-Target Architecture</h2>
+              <p class="section-subtitle">
+                The SQLite engine, type serialization, and connection pool live in pure Zig. macOS calls it over native C-ABI, while the web viewer executes the identical core in WebAssembly (WASI).
+              </p>
+            </div>
+          </div>
+
+          <div class="code-panel">
+            <div class="code-panel-bar">
+              <span class="code-filename mono">architecture.txt</span>
+            </div>
+            <pre class="code-pre"><code>macOS GUI (SwiftUI) ──[C-ABI]─┐
+                              ├──> Zig Core (stdgo.database.sql) ────> SQLite Engine
+Web Browser (HTML/JS) ─[Wasm]─┘</code></pre>
+          </div>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="container">
+          <div class="section-header">
+            <h2 class="section-title">Key Features</h2>
+          </div>
+
+          <div class="grid-3">
+            <div class="grid-cell">
+              <h3 class="cell-title">Native macOS Performance</h3>
+              <p class="cell-desc">
+                Pure SwiftUI interface with sub-second startup, low memory footprint, system dark mode integration, and zero Electron overhead.
+              </p>
+            </div>
+            <div class="grid-cell">
+              <h3 class="cell-title">100% Client-Side Privacy</h3>
+              <p class="cell-desc">
+                The Web viewer executes entirely inside browser Wasm memory with zero uploads. The macOS app opens local files directly with zero telemetry.
+              </p>
+            </div>
+            <div class="grid-cell">
+              <h3 class="cell-title">Multi-Tab SQL Editor</h3>
+              <p class="cell-desc">
+                Run multiple concurrent query tabs with sub-millisecond timing metrics, query history, and thread-safe cancellation (<kbd>⌘.</kbd>).
+              </p>
+            </div>
+            <div class="grid-cell">
+              <h3 class="cell-title">Schema &amp; DDL Inspector</h3>
+              <p class="cell-desc">
+                Hierarchical navigation for tables, column types, primary and foreign keys, and indexes, plus one-click inspection of raw <code>CREATE TABLE</code> DDL.
+              </p>
+            </div>
+            <div class="grid-cell">
+              <h3 class="cell-title">Smooth Grid &amp; Export</h3>
+              <p class="cell-desc">
+                Two-way scrollable result grid with adaptive column sizing, cell and row copying, and instant export to CSV or formatted JSON.
+              </p>
+            </div>
+            <div class="grid-cell">
+              <h3 class="cell-title">Instant Sample Database</h3>
+              <p class="cell-desc">
+                Launch an in-memory e-commerce database with one click to test schema browsing, multi-table JOINs, and query timings immediately.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <p class="tabular">
+          &copy; 2026 Qianliyan by <a href="https://jiacai2050.github.io/">Jiacai Liu</a>. Open source under MIT.
+        </p>
+        <div class="footer-links">
+          <a href="web/">Try Online</a>
+          <a href="https://github.com/jiacai2050/x/tree/main/qianliyan" target="_blank" rel="noopener noreferrer">GitHub</a>
+          <a href="../">All Projects</a>
         </div>
       </div>
     </footer>
+
+    <script src="../main.js" defer></script>
   </body>
 </html>
