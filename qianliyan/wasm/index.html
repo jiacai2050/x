@@ -3,16 +3,16 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Qianliyan (千里眼) — SQLite Viewer</title>
+    <title>Qianliyan (千里眼) - SQLite Viewer</title>
     <meta
       name="description"
       content="Fast, in-browser SQLite viewer. 100% private, zero uploads."
     />
     <link rel="manifest" href="manifest.webmanifest" />
-    <meta name="theme-color" content="#4f46e5" />
+    <meta name="theme-color" content="#0369a1" />
     <link
       rel="icon"
-      href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><defs><linearGradient id='g' x1='0%' y1='0%' x2='100%' y2='100%'><stop offset='0%' stop-color='%236366f1'/><stop offset='100%' stop-color='%2306b6d4'/></linearGradient></defs><rect width='100' height='100' rx='22' fill='%230f172a'/><circle cx='50' cy='50' r='32' fill='url(%23g)' opacity='0.85'/><ellipse cx='50' cy='50' rx='28' ry='16' fill='none' stroke='%23ffffff' stroke-width='4'/><circle cx='50' cy='50' r='10' fill='%23ffffff'/><circle cx='50' cy='50' r='5' fill='%230f172a'/></svg>"
+      href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%230b0d11'/><ellipse cx='50' cy='50' rx='30' ry='17' fill='none' stroke='%2338bdf8' stroke-width='5'/><circle cx='50' cy='50' r='9' fill='%23ffffff'/></svg>"
     />
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -23,11 +23,12 @@
           extend: {
             colors: {
               brand: {
-                50: '#eef2ff',
-                100: '#e0e7ff',
-                500: '#6366f1',
-                600: '#4f46e5',
-                700: '#4338ca',
+                50: '#f0f9ff',
+                100: '#e0f2fe',
+                400: '#38bdf8',
+                500: '#0ea5e9',
+                600: '#0284c7',
+                700: '#0369a1',
               },
             },
           },
@@ -44,37 +45,45 @@
         background: transparent;
       }
       ::-webkit-scrollbar-thumb {
-        background: rgba(156, 163, 175, 0.4);
+        background: rgba(113, 113, 122, 0.35);
         border-radius: 4px;
       }
       ::-webkit-scrollbar-thumb:hover {
-        background: rgba(156, 163, 175, 0.6);
+        background: rgba(113, 113, 122, 0.55);
       }
       .font-mono-code {
         font-family:
           ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
           'Liberation Mono', 'Courier New', monospace;
       }
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          transition-duration: 0.01ms !important;
+          animation-duration: 0.01ms !important;
+        }
+      }
     </style>
   </head>
   <body
-    class="h-full bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 flex flex-col font-sans transition-colors duration-150"
+    class="h-full bg-[#f4f5f7] dark:bg-[#0b0d11] text-zinc-900 dark:text-zinc-100 flex flex-col font-sans antialiased transition-colors duration-150"
   >
     <!-- Header -->
     <header
-      class="h-14 border-b border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md px-4 flex items-center justify-between z-10 shrink-0"
+      class="h-14 border-b border-zinc-200 dark:border-zinc-800/90 bg-white dark:bg-[#12151c] px-4 flex items-center justify-between gap-4 z-10 shrink-0"
     >
-      <div class="flex items-center space-x-3">
-        <!-- Logo -->
+      <div class="flex items-center gap-3 min-w-0">
+        <!-- Precision Optical Mark -->
         <div
-          class="w-8 h-8 rounded-lg bg-gradient-to-tr from-indigo-500 via-sky-500 to-teal-400 p-0.5 shadow-md shadow-indigo-500/20 flex items-center justify-center"
+          class="w-8 h-8 rounded-lg bg-zinc-900 dark:bg-sky-500/15 text-white dark:text-sky-400 border border-zinc-800 dark:border-sky-500/30 flex items-center justify-center shrink-0"
         >
           <svg
-            class="w-5 h-5 text-white"
+            class="w-[18px] h-[18px]"
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"
-            stroke-width="2.2"
+            stroke-width="2"
             stroke-linecap="round"
             stroke-linejoin="round"
           >
@@ -82,49 +91,45 @@
             <circle cx="12" cy="12" r="3" />
           </svg>
         </div>
-        <div>
+        <div class="flex items-center gap-2.5 min-w-0">
           <h1
-            class="text-sm font-semibold tracking-tight flex items-center gap-2"
+            class="text-base font-bold tracking-tight flex items-baseline gap-2 truncate"
           >
             <span>Qianliyan</span>
             <span
-              class="text-xs font-normal text-indigo-600 dark:text-indigo-400 font-medium"
+              class="text-[13px] font-medium text-zinc-500 dark:text-zinc-400"
               >千里眼</span
             >
-            <span
-              id="offline-badge"
-              class="hidden text-[10px] uppercase font-bold tracking-wider px-1.5 py-0.5 rounded bg-emerald-100 dark:bg-emerald-950/80 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800 flex items-center gap-1"
-              title="Application cached for offline usage"
-            >
-              <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-              Offline
-            </span>
           </h1>
+          <span
+            id="offline-badge"
+            class="hidden text-[13px] font-medium text-emerald-700 dark:text-emerald-400 items-center gap-1.5 pl-2 border-l border-zinc-200 dark:border-zinc-800 whitespace-nowrap"
+            title="Application cached for offline usage"
+          >
+            Offline ready
+          </span>
         </div>
       </div>
 
-      <!-- Active DB badge & global controls -->
-      <div class="flex items-center space-x-3">
+      <!-- Active DB metadata & global controls -->
+      <div class="flex items-center gap-2 shrink-0">
         <div
           id="db-badge"
-          class="hidden items-center space-x-2 text-xs px-2.5 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800"
+          class="hidden items-center gap-2 text-[13px] px-2.5 py-1 rounded-md bg-zinc-100 dark:bg-zinc-800/80 text-zinc-800 dark:text-zinc-200 border border-zinc-200/80 dark:border-zinc-700/80 tabular-nums"
         >
-          <span
-            class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"
-          ></span>
           <span id="db-badge-name" class="font-medium max-w-[180px] truncate"
             >db.sqlite</span
           >
           <span
             id="db-badge-size"
-            class="text-[10px] text-emerald-600/70 dark:text-emerald-400/70"
+            class="text-[13px] text-zinc-500 dark:text-zinc-400"
             >1.2 MB</span
           >
         </div>
 
-        <!-- Action buttons -->
+        <!-- Primary Action -->
         <label
-          class="cursor-pointer inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition"
+          class="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-[13px] font-semibold bg-sky-700 hover:bg-sky-800 dark:bg-sky-500 dark:hover:bg-sky-400 text-white dark:text-zinc-950 transition-colors duration-150"
         >
           <svg
             class="w-3.5 h-3.5"
@@ -146,29 +151,46 @@
           />
         </label>
 
+        <!-- Secondary Ghost Actions -->
         <button
           id="btn-sample"
           type="button"
-          class="inline-flex items-center space-x-1 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition"
+          class="inline-flex items-center px-2.5 py-1.5 rounded-md text-[13px] font-medium text-zinc-700 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors duration-150"
         >
           <span>Sample</span>
         </button>
 
-        <!-- Back to Project Home -->
         <a
           href="../"
-          class="inline-flex items-center space-x-1 px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition"
+          class="hidden sm:inline-flex items-center px-2.5 py-1.5 rounded-md text-[13px] font-medium text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors duration-150"
         >
-          <span>&larr; Home</span>
+          <span>Home</span>
         </a>
 
-        <!-- Dark mode toggle -->
+        <div class="h-4 w-px bg-zinc-200 dark:bg-zinc-800 mx-0.5"></div>
+
+        <!-- Theme toggle (auto / light / dark) -->
         <button
           id="btn-theme"
           type="button"
-          aria-label="Toggle Theme"
-          class="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 transition"
+          aria-label="Theme: Auto"
+          title="Theme: Auto (follows system)"
+          class="p-1.5 rounded-md text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors duration-150"
         >
+          <svg
+            id="icon-auto"
+            class="w-4 h-4 hidden"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <rect width="20" height="14" x="2" y="3" rx="2" />
+            <line x1="8" x2="16" y1="21" y2="21" />
+            <line x1="12" x2="12" y1="17" y2="21" />
+          </svg>
           <svg
             id="icon-moon"
             class="w-4 h-4 hidden"
@@ -204,7 +226,8 @@
           href="https://github.com/jiacai2050/x/tree/main/qianliyan"
           target="_blank"
           rel="noopener noreferrer"
-          class="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 transition"
+          aria-label="GitHub repository"
+          class="p-1.5 rounded-md text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors duration-150"
         >
           <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
             <path
@@ -222,13 +245,13 @@
       <!-- Loading Wasm overlay -->
       <div
         id="loading-overlay"
-        class="absolute inset-0 bg-white/90 dark:bg-slate-950/90 backdrop-blur-sm z-50 flex flex-col items-center justify-center space-y-3"
+        class="absolute inset-0 bg-[#f4f5f7]/92 dark:bg-[#0b0d11]/92 backdrop-blur-sm z-50 flex flex-col items-center justify-center gap-3"
       >
         <div
-          class="w-10 h-10 border-3 border-indigo-600 border-t-transparent rounded-full animate-spin"
+          class="w-8 h-8 border-2 border-sky-700 dark:border-sky-400 border-t-transparent rounded-full animate-spin"
         ></div>
-        <p class="text-sm font-medium text-slate-600 dark:text-slate-300">
-          Loading WebAssembly module...
+        <p class="text-sm font-medium text-zinc-600 dark:text-zinc-300">
+          Loading WebAssembly engine...
         </p>
       </div>
 
@@ -239,13 +262,13 @@
       >
         <div
           id="dropzone"
-          class="max-w-xl w-full border-2 border-dashed border-slate-300 dark:border-slate-700 hover:border-indigo-500 dark:hover:border-indigo-400 rounded-2xl p-10 flex flex-col items-center justify-center space-y-4 bg-white/50 dark:bg-slate-900/50 backdrop-blur transition cursor-pointer group"
+          class="max-w-lg w-full border border-dashed border-zinc-300 dark:border-zinc-700 hover:border-sky-600 dark:hover:border-sky-400 rounded-xl px-8 py-12 flex flex-col items-center justify-center gap-5 bg-white dark:bg-[#12151c] shadow-sm transition-colors duration-150 cursor-pointer group"
         >
           <div
-            class="w-16 h-16 rounded-2xl bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 flex items-center justify-center group-hover:scale-110 transition duration-200"
+            class="w-12 h-12 rounded-xl bg-sky-50 dark:bg-sky-500/10 text-sky-700 dark:text-sky-400 flex items-center justify-center transition-transform duration-200 group-hover:scale-105"
           >
             <svg
-              class="w-8 h-8"
+              class="w-6 h-6"
               viewBox="0 0 24 24"
               fill="none"
               stroke="currentColor"
@@ -256,19 +279,19 @@
               <path d="M3 12c0 1.66 4 3 9 3s9-1.34 9-3" />
             </svg>
           </div>
-          <div>
-            <h2 class="text-base font-semibold tracking-tight">
-              Drop SQLite database here
+          <div class="space-y-1.5 max-w-sm">
+            <h2 class="text-base font-semibold tracking-tight text-zinc-900 dark:text-zinc-100">
+              Inspect any SQLite database locally
             </h2>
-            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
-              or choose a file to open
+            <p class="text-sm text-zinc-600 dark:text-zinc-400">
+              Drop a .db or .sqlite file here to browse tables, inspect DDL, and run SQL queries in WebAssembly.
             </p>
           </div>
-          <div class="flex items-center space-x-3 pt-2">
+          <div class="flex flex-wrap items-center justify-center gap-3 pt-1">
             <label
-              class="cursor-pointer px-4 py-2 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white shadow-md shadow-indigo-500/20 transition"
+              class="cursor-pointer px-4 py-2 rounded-md text-sm font-semibold bg-sky-700 hover:bg-sky-800 dark:bg-sky-500 dark:hover:bg-sky-400 text-white dark:text-zinc-950 transition-colors duration-150"
             >
-              Choose File
+              Choose database file
               <input
                 type="file"
                 id="file-input-empty"
@@ -279,24 +302,15 @@
             <button
               id="btn-sample-empty"
               type="button"
-              class="px-4 py-2 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700 transition"
+              class="px-3 py-2 rounded-md text-sm font-medium text-sky-700 dark:text-sky-400 hover:bg-sky-50 dark:hover:bg-sky-500/10 transition-colors duration-150"
             >
-              Open Sample
+              Try sample database
             </button>
           </div>
           <p
-            class="text-[11px] text-slate-400 dark:text-slate-500 flex items-center gap-1 pt-4"
+            class="text-[13px] text-zinc-500 dark:text-zinc-400 pt-3 border-t border-zinc-100 dark:border-zinc-800/80 w-full"
           >
-            <svg
-              class="w-3.5 h-3.5 text-emerald-500"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-            >
-              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-            </svg>
-            100% local. Zero data leaves your browser.
+            100% local execution. Zero bytes leave your browser.
           </p>
         </div>
       </div>
@@ -305,13 +319,13 @@
       <div id="workspace" class="hidden flex-1 flex overflow-hidden">
         <!-- Left Sidebar (Schema Navigator) -->
         <aside
-          class="w-64 border-r border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex flex-col shrink-0"
+          class="w-64 border-r border-zinc-200 dark:border-zinc-800/90 bg-white dark:bg-[#12151c] flex flex-col shrink-0"
         >
           <!-- Tables search -->
-          <div class="p-3 border-b border-slate-200 dark:border-slate-800">
+          <div class="p-3 border-b border-zinc-200 dark:border-zinc-800/90">
             <div class="relative">
               <svg
-                class="w-3.5 h-3.5 absolute left-2.5 top-2.5 text-slate-400"
+                class="w-4 h-4 absolute left-2.5 top-2 text-zinc-400"
                 viewBox="0 0 24 24"
                 fill="none"
                 stroke="currentColor"
@@ -324,7 +338,7 @@
                 id="table-search"
                 type="text"
                 placeholder="Filter tables..."
-                class="w-full pl-8 pr-3 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                class="w-full pl-8 pr-3 py-1.5 text-[13px] bg-zinc-50 dark:bg-[#0b0d11] border border-zinc-200 dark:border-zinc-800 rounded-md text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 focus:outline-none focus:border-sky-600 dark:focus:border-sky-400 transition-colors duration-150"
               />
             </div>
           </div>
@@ -336,13 +350,13 @@
 
           <!-- Sidebar footer -->
           <div
-            class="p-3 border-t border-slate-200 dark:border-slate-800 text-[11px] text-slate-400 dark:text-slate-500 flex items-center justify-between"
+            class="px-3 py-2.5 border-t border-zinc-200 dark:border-zinc-800/90 text-[13px] text-zinc-500 dark:text-zinc-400 flex items-center justify-between tabular-nums"
           >
             <span id="sidebar-table-count">0 tables</span>
             <button
               id="btn-close-db"
               type="button"
-              class="text-rose-500 hover:text-rose-600 transition"
+              class="text-rose-600 dark:text-rose-400 hover:underline font-medium transition-colors duration-150"
             >
               Close DB
             </button>
@@ -351,41 +365,42 @@
 
         <!-- Right Main Workspace -->
         <main
-          class="flex-1 flex flex-col overflow-hidden bg-slate-50 dark:bg-slate-950"
+          class="flex-1 flex flex-col overflow-hidden bg-[#f4f5f7] dark:bg-[#0b0d11]"
         >
           <!-- Top SQL Editor Area -->
           <div
-            class="border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 flex flex-col space-y-2 shrink-0"
+            class="border-b border-zinc-200 dark:border-zinc-800/90 bg-white dark:bg-[#12151c] p-3.5 flex flex-col gap-2.5 shrink-0"
           >
-            <div class="flex items-center justify-between">
-              <div class="flex items-center space-x-2">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2.5">
                 <span
-                  class="text-xs font-semibold text-slate-700 dark:text-slate-300"
+                  class="text-sm font-semibold text-zinc-900 dark:text-zinc-100"
                   >Query</span
                 >
-                <span class="text-[11px] text-slate-400"
-                  >(<kbd
-                    class="px-1 py-0.5 rounded bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-mono text-[10px]"
+                <span class="text-[13px] text-zinc-500 dark:text-zinc-400"
+                  >Press
+                  <kbd
+                    class="px-1.5 py-0.5 rounded bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 font-mono text-[13px] text-zinc-700 dark:text-zinc-300"
                     >⌘+Enter</kbd
                   >
-                  to run)</span
+                  to run</span
                 >
               </div>
-              <div class="flex items-center space-x-2">
+              <div class="flex items-center gap-2">
                 <button
                   id="btn-clear-sql"
                   type="button"
-                  class="px-2 py-1 text-xs text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 transition"
+                  class="px-2.5 py-1.5 rounded-md text-[13px] font-medium text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors duration-150"
                 >
                   Clear
                 </button>
                 <button
                   id="btn-cancel-sql"
                   type="button"
-                  class="hidden inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-rose-600 hover:bg-rose-700 text-white shadow-sm transition"
+                  class="hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-[13px] font-semibold bg-rose-600 hover:bg-rose-700 text-white transition-colors duration-150"
                 >
                   <svg
-                    class="w-3 h-3"
+                    class="w-3.5 h-3.5"
                     viewBox="0 0 24 24"
                     fill="none"
                     stroke="currentColor"
@@ -398,7 +413,7 @@
                 <button
                   id="btn-run-sql"
                   type="button"
-                  class="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition"
+                  class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md text-[13px] font-semibold bg-sky-700 hover:bg-sky-800 dark:bg-sky-500 dark:hover:bg-sky-400 text-white dark:text-zinc-950 transition-colors duration-150"
                 >
                   <svg class="w-3 h-3" viewBox="0 0 24 24" fill="currentColor">
                     <polygon points="5 3 19 12 5 21 5 3" />
@@ -411,64 +426,65 @@
             <textarea
               id="sql-editor"
               rows="3"
-              class="w-full p-2.5 text-xs font-mono-code bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg focus:outline-none focus:ring-1 focus:ring-indigo-500 leading-relaxed text-slate-900 dark:text-slate-100 resize-y"
+              class="w-full p-3 text-sm font-mono-code bg-zinc-50 dark:bg-[#0b0d11] border border-zinc-200 dark:border-zinc-800 rounded-lg focus:outline-none focus:border-sky-600 dark:focus:border-sky-400 leading-relaxed text-zinc-900 dark:text-zinc-100 resize-y transition-colors duration-150"
               placeholder="SELECT * FROM table_name LIMIT 100;"
             ></textarea>
 
             <!-- Query execution banner -->
             <div
               id="query-status"
-              class="hidden flex items-center justify-between text-xs px-2.5 py-1.5 rounded-md"
+              class="hidden flex items-center justify-between text-[13px] px-3 py-1.5 rounded-md tabular-nums"
             >
               <span id="query-status-text" class="font-medium"></span>
               <span
                 id="query-status-time"
-                class="text-[11px] opacity-75 font-mono"
+                class="text-[13px] opacity-80 font-mono-code"
               ></span>
             </div>
           </div>
 
           <!-- Data Tabs & Toolbar -->
           <div
-            class="h-10 px-4 border-b border-slate-200 dark:border-slate-800 bg-white/50 dark:bg-slate-900/50 backdrop-blur flex items-center justify-between shrink-0"
+            class="h-11 px-4 border-b border-zinc-200 dark:border-zinc-800/90 bg-white dark:bg-[#12151c] flex items-center justify-between gap-4 shrink-0"
           >
-            <div class="flex space-x-4 text-xs font-medium">
+            <div class="flex gap-5 text-[13px] font-medium">
               <button
                 id="tab-data"
                 type="button"
-                class="h-10 border-b-2 border-indigo-600 text-indigo-600 dark:text-indigo-400 flex items-center space-x-1.5"
+                class="h-11 border-b-2 border-sky-700 dark:border-sky-400 text-sky-700 dark:text-sky-400 flex items-center gap-2 transition-colors duration-150"
               >
                 <span>Results</span>
                 <span
                   id="result-count-badge"
-                  class="px-1.5 py-0.2 rounded-full text-[10px] bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300"
+                  class="text-[13px] font-normal text-zinc-500 dark:text-zinc-400 tabular-nums"
                   >0</span
                 >
               </button>
               <button
                 id="tab-schema"
                 type="button"
-                class="h-10 border-b-2 border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 flex items-center space-x-1.5"
+                class="h-11 border-b-2 border-transparent text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 flex items-center gap-1.5 transition-colors duration-150"
               >
-                <span>Schema & DDL</span>
+                <span>Schema &amp; DDL</span>
               </button>
             </div>
 
             <!-- Export & Pagination Toolbar -->
-            <div class="flex items-center space-x-2">
+            <div class="flex items-center gap-2">
               <div
                 id="pagination-controls"
-                class="hidden items-center space-x-2 text-xs text-slate-500"
+                class="hidden items-center gap-1.5 text-[13px] text-zinc-600 dark:text-zinc-400 tabular-nums"
               >
                 <span id="page-info">1 - 50 of 100</span>
                 <button
                   id="btn-prev-page"
                   type="button"
-                  class="p-1 rounded hover:bg-slate-200 dark:hover:bg-slate-800 disabled:opacity-40"
+                  aria-label="Previous page"
+                  class="p-1 rounded-md hover:bg-zinc-100 dark:hover:bg-zinc-800 disabled:opacity-40 transition-colors duration-150"
                   disabled
                 >
                   <svg
-                    class="w-3.5 h-3.5"
+                    class="w-4 h-4"
                     viewBox="0 0 24 24"
                     fill="none"
                     stroke="currentColor"
@@ -480,11 +496,12 @@
                 <button
                   id="btn-next-page"
                   type="button"
-                  class="p-1 rounded hover:bg-slate-200 dark:hover:bg-slate-800 disabled:opacity-40"
+                  aria-label="Next page"
+                  class="p-1 rounded-md hover:bg-zinc-100 dark:hover:bg-zinc-800 disabled:opacity-40 transition-colors duration-150"
                   disabled
                 >
                   <svg
-                    class="w-3.5 h-3.5"
+                    class="w-4 h-4"
                     viewBox="0 0 24 24"
                     fill="none"
                     stroke="currentColor"
@@ -496,28 +513,32 @@
                 <button
                   id="btn-fetch-more"
                   type="button"
-                  class="hidden ml-1 px-2 py-0.5 text-[11px] font-medium rounded bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-800 hover:bg-indigo-100 dark:hover:bg-indigo-900 transition"
+                  class="hidden ml-1 px-2.5 py-1 text-[13px] font-medium rounded-md text-sky-700 dark:text-sky-400 hover:bg-sky-50 dark:hover:bg-sky-500/10 transition-colors duration-150"
                 >
-                  Load More (+500)
+                  Load more (+500)
                 </button>
               </div>
 
-              <div class="h-4 w-px bg-slate-200 dark:border-slate-800"></div>
+              <div class="h-4 w-px bg-zinc-200 dark:bg-zinc-800"></div>
 
-              <button
-                id="btn-export-csv"
-                type="button"
-                class="px-2 py-1 text-xs rounded bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition"
+              <div
+                class="inline-flex items-center rounded-md bg-zinc-100 dark:bg-zinc-800/80 p-0.5 text-[13px]"
               >
-                CSV
-              </button>
-              <button
-                id="btn-export-json"
-                type="button"
-                class="px-2 py-1 text-xs rounded bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition"
-              >
-                JSON
-              </button>
+                <button
+                  id="btn-export-csv"
+                  type="button"
+                  class="px-2.5 py-1 rounded font-medium text-zinc-700 dark:text-zinc-300 hover:bg-white dark:hover:bg-zinc-700 hover:text-zinc-950 dark:hover:text-white transition-colors duration-150"
+                >
+                  CSV
+                </button>
+                <button
+                  id="btn-export-json"
+                  type="button"
+                  class="px-2.5 py-1 rounded font-medium text-zinc-700 dark:text-zinc-300 hover:bg-white dark:hover:bg-zinc-700 hover:text-zinc-950 dark:hover:text-white transition-colors duration-150"
+                >
+                  JSON
+                </button>
+              </div>
             </div>
           </div>
 
@@ -526,24 +547,24 @@
             <!-- Results Grid View -->
             <div id="view-data" class="min-w-full inline-block align-middle">
               <table
-                class="min-w-full divide-y divide-slate-200 dark:divide-slate-800 text-xs font-mono-code"
+                class="min-w-full divide-y divide-zinc-200 dark:divide-zinc-800/90 text-[13px] font-mono-code"
               >
                 <thead
                   id="table-head"
-                  class="bg-slate-100 dark:bg-slate-900 sticky top-0 z-10"
+                  class="bg-zinc-100/95 dark:bg-[#161a22] sticky top-0 z-10"
                 >
                   <!-- Columns header -->
                 </thead>
                 <tbody
                   id="table-body"
-                  class="divide-y divide-slate-200 dark:divide-slate-800 bg-white dark:bg-slate-950"
+                  class="divide-y divide-zinc-200/80 dark:divide-zinc-800/70 bg-white dark:bg-[#0f1218]"
                 >
                   <!-- Rows -->
                 </tbody>
               </table>
               <div
                 id="table-empty-msg"
-                class="p-12 text-center text-xs text-slate-400"
+                class="p-12 text-center text-sm text-zinc-500 dark:text-zinc-400"
               >
                 Run a query to view results
               </div>
@@ -557,51 +578,51 @@
               <div>
                 <h3
                   id="schema-table-title"
-                  class="text-sm font-bold text-slate-800 dark:text-slate-200 mb-2"
+                  class="text-base font-semibold tracking-tight text-zinc-900 dark:text-zinc-100 mb-3"
                 >
                   Columns
                 </h3>
                 <div
-                  class="border border-slate-200 dark:border-slate-800 rounded-lg overflow-hidden"
+                  class="border border-zinc-200 dark:border-zinc-800 rounded-lg overflow-hidden bg-white dark:bg-[#12151c]"
                 >
                   <table
-                    class="min-w-full divide-y divide-slate-200 dark:divide-slate-800 text-xs font-mono-code"
+                    class="min-w-full divide-y divide-zinc-200 dark:divide-zinc-800 text-[13px] font-mono-code"
                   >
-                    <thead class="bg-slate-50 dark:bg-slate-900">
+                    <thead class="bg-zinc-50 dark:bg-[#161a22]">
                       <tr>
-                        <th class="px-3 py-2 text-left text-slate-500">Name</th>
-                        <th class="px-3 py-2 text-left text-slate-500">Type</th>
-                        <th class="px-3 py-2 text-left text-slate-500">
-                          Primary Key
+                        <th class="px-3.5 py-2.5 text-left font-semibold text-zinc-600 dark:text-zinc-400">Name</th>
+                        <th class="px-3.5 py-2.5 text-left font-semibold text-zinc-600 dark:text-zinc-400">Type</th>
+                        <th class="px-3.5 py-2.5 text-left font-semibold text-zinc-600 dark:text-zinc-400">
+                          Primary key
                         </th>
                       </tr>
                     </thead>
                     <tbody
                       id="schema-columns-body"
-                      class="divide-y divide-slate-200 dark:divide-slate-800"
+                      class="divide-y divide-zinc-200/80 dark:divide-zinc-800/80"
                     ></tbody>
                   </table>
                 </div>
               </div>
 
               <div>
-                <div class="flex items-center justify-between mb-2">
+                <div class="flex items-center justify-between mb-3">
                   <h3
-                    class="text-sm font-bold text-slate-800 dark:text-slate-200"
+                    class="text-base font-semibold tracking-tight text-zinc-900 dark:text-zinc-100"
                   >
-                    DDL Statement
+                    DDL statement
                   </h3>
                   <button
                     id="btn-copy-ddl"
                     type="button"
-                    class="text-xs text-indigo-600 dark:text-indigo-400 hover:underline"
+                    class="text-[13px] font-medium text-sky-700 dark:text-sky-400 hover:underline"
                   >
                     Copy DDL
                   </button>
                 </div>
                 <pre
                   id="schema-ddl-code"
-                  class="p-3 bg-slate-900 text-slate-100 rounded-lg text-xs font-mono-code overflow-x-auto"
+                  class="p-4 bg-zinc-900 dark:bg-[#12151c] text-zinc-100 border border-zinc-800 rounded-lg text-[13px] font-mono-code leading-relaxed overflow-x-auto"
                 ></pre>
               </div>
             </div>
@@ -642,31 +663,54 @@
       const pageSize = 50;
       let isExecuting = false;
 
-      // Theme setup
-      const isDark =
-        localStorage.theme === 'dark' ||
-        (!('theme' in localStorage) &&
-          window.matchMedia('(prefers-color-scheme: dark)').matches);
-      if (isDark) {
-        document.documentElement.classList.add('dark');
-        document.getElementById('icon-sun').classList.remove('hidden');
-      } else {
-        document.documentElement.classList.remove('dark');
-        document.getElementById('icon-moon').classList.remove('hidden');
+      // Theme setup: 3-state cycle (auto -> light -> dark), default is auto
+      const THEME_ORDER = ['auto', 'light', 'dark'];
+      const THEME_LABELS = {
+        auto: 'Theme: Auto (follows system)',
+        light: 'Theme: Light',
+        dark: 'Theme: Dark',
+      };
+      const darkMediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
+      const themeColorMeta = document.querySelector('meta[name="theme-color"]');
+      const btnTheme = document.getElementById('btn-theme');
+
+      function getThemePreference() {
+        const saved = localStorage.theme;
+        return saved === 'light' || saved === 'dark' ? saved : 'auto';
       }
 
-      document.getElementById('btn-theme').addEventListener('click', () => {
-        if (document.documentElement.classList.contains('dark')) {
-          document.documentElement.classList.remove('dark');
-          localStorage.theme = 'light';
-          document.getElementById('icon-sun').classList.add('hidden');
-          document.getElementById('icon-moon').classList.remove('hidden');
-        } else {
-          document.documentElement.classList.add('dark');
-          localStorage.theme = 'dark';
-          document.getElementById('icon-moon').classList.add('hidden');
-          document.getElementById('icon-sun').classList.remove('hidden');
+      function applyTheme(mode) {
+        const isDark = mode === 'dark' || (mode === 'auto' && darkMediaQuery.matches);
+        document.documentElement.classList.toggle('dark', isDark);
+        document.getElementById('icon-auto').classList.toggle('hidden', mode !== 'auto');
+        document.getElementById('icon-sun').classList.toggle('hidden', mode !== 'light');
+        document.getElementById('icon-moon').classList.toggle('hidden', mode !== 'dark');
+        if (btnTheme) {
+          btnTheme.title = THEME_LABELS[mode];
+          btnTheme.setAttribute('aria-label', THEME_LABELS[mode]);
         }
+        if (themeColorMeta) {
+          themeColorMeta.setAttribute('content', isDark ? '#0b0d11' : '#ffffff');
+        }
+      }
+
+      applyTheme(getThemePreference());
+
+      darkMediaQuery.addEventListener('change', () => {
+        if (getThemePreference() === 'auto') {
+          applyTheme('auto');
+        }
+      });
+
+      btnTheme.addEventListener('click', () => {
+        const current = getThemePreference();
+        const next = THEME_ORDER[(THEME_ORDER.indexOf(current) + 1) % THEME_ORDER.length];
+        if (next === 'auto') {
+          localStorage.removeItem('theme');
+        } else {
+          localStorage.theme = next;
+        }
+        applyTheme(next);
       });
 
       // Helper: Read null-terminated UTF-8 string from WebAssembly memory
@@ -746,9 +790,9 @@
         const overlay = document.getElementById('loading-overlay');
         overlay.classList.remove('hidden');
         overlay.innerHTML = `
-          <div class="w-10 h-10 border-3 border-indigo-600 border-t-transparent rounded-full animate-spin"></div>
-          <p class="text-sm font-medium text-slate-600 dark:text-slate-300">
-            Loading WebAssembly module...
+          <div class="w-8 h-8 border-2 border-sky-700 dark:border-sky-400 border-t-transparent rounded-full animate-spin"></div>
+          <p class="text-sm font-medium text-zinc-600 dark:text-zinc-300">
+            Loading WebAssembly engine...
           </p>
         `;
 
@@ -765,14 +809,14 @@
         } catch (err) {
           console.error(err);
           overlay.innerHTML = `
-          <div class="text-rose-500 font-semibold text-sm">Failed to load WebAssembly module.</div>
-          <div class="text-xs text-slate-500 mt-1">${escapeHtml(err.message)}</div>
+          <div class="text-rose-600 dark:text-rose-400 font-semibold text-sm">Failed to load WebAssembly engine.</div>
+          <div class="text-[13px] text-zinc-500 dark:text-zinc-400 mt-1">${escapeHtml(err.message)}</div>
           <button
             id="btn-retry-wasm"
             type="button"
-            class="mt-3 px-3 py-1.5 text-xs font-semibold rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 transition"
+            class="mt-3 px-3.5 py-1.5 text-[13px] font-semibold rounded-md bg-sky-700 dark:bg-sky-500 text-white dark:text-zinc-950 hover:bg-sky-800 dark:hover:bg-sky-400 transition-colors duration-150"
           >
-            Retry Loading
+            Retry loading
           </button>
         `;
           document
@@ -877,15 +921,15 @@
       const dropzone = document.getElementById('dropzone');
       dropzone.addEventListener('dragover', (e) => {
         e.preventDefault();
-        dropzone.classList.add('border-indigo-500', 'bg-indigo-50/20');
+        dropzone.classList.add('border-sky-600', 'bg-sky-50/40', 'dark:bg-sky-500/10');
       });
       dropzone.addEventListener('dragleave', (e) => {
         e.preventDefault();
-        dropzone.classList.remove('border-indigo-500', 'bg-indigo-50/20');
+        dropzone.classList.remove('border-sky-600', 'bg-sky-50/40', 'dark:bg-sky-500/10');
       });
       dropzone.addEventListener('drop', (e) => {
         e.preventDefault();
-        dropzone.classList.remove('border-indigo-500', 'bg-indigo-50/20');
+        dropzone.classList.remove('border-sky-600', 'bg-sky-50/40', 'dark:bg-sky-500/10');
         if (e.dataTransfer.files.length > 0) {
           loadFile(e.dataTransfer.files[0]);
         }
@@ -1090,19 +1134,21 @@
         const listEl = document.getElementById('table-list');
         listEl.innerHTML = '';
         names.forEach((tableName) => {
+          const isActive = currentTable === tableName;
           const item = document.createElement('div');
-          item.className = `group flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs cursor-pointer transition ${currentTable === tableName ? 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 font-medium' : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/60'}`;
+          item.className = `group relative flex items-center justify-between px-2.5 py-1.5 rounded-md text-[13px] cursor-pointer transition-colors duration-150 ${isActive ? 'bg-sky-50 dark:bg-sky-500/15 text-sky-800 dark:text-sky-300 font-semibold' : 'text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800/70'}`;
 
           item.innerHTML = `
-          <div class="flex items-center space-x-2 truncate">
-            <svg class="w-3.5 h-3.5 text-slate-400 group-hover:text-indigo-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          ${isActive ? '<span class="absolute left-0 top-1.5 bottom-1.5 w-[3px] rounded-r bg-sky-700 dark:bg-sky-400"></span>' : ''}
+          <div class="flex items-center gap-2 truncate">
+            <svg class="w-3.5 h-3.5 shrink-0 ${isActive ? 'text-sky-700 dark:text-sky-400' : 'text-zinc-400 group-hover:text-zinc-600 dark:group-hover:text-zinc-300'}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <rect width="18" height="18" x="3" y="3" rx="2"/>
               <path d="M3 9h18"/><path d="M3 15h18"/><path d="M9 3v18"/>
             </svg>
-            <span class="truncate">${tableName}</span>
+            <span class="truncate">${escapeHtml(tableName)}</span>
           </div>
-          <button title="Inspect Schema" class="opacity-0 group-hover:opacity-100 p-1 hover:text-indigo-600 dark:hover:text-indigo-400">
-            <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <button title="Inspect schema" aria-label="Inspect schema" class="opacity-0 group-hover:opacity-100 p-1 rounded text-zinc-400 hover:text-sky-700 dark:hover:text-sky-400 transition-opacity duration-150">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>
             </svg>
           </button>
@@ -1434,9 +1480,9 @@
 
         // Header
         let headHtml =
-          '<tr><th class="px-3 py-2 text-left font-semibold text-slate-500 dark:text-slate-400 w-12">#</th>';
+          '<tr><th class="px-3.5 py-2.5 text-right font-semibold text-zinc-500 dark:text-zinc-400 w-12 tabular-nums">#</th>';
         currentResult.columns.forEach((col) => {
-          headHtml += `<th class="px-3 py-2 text-left font-semibold text-slate-700 dark:text-slate-300 whitespace-nowrap">${escapeHtml(col)}</th>`;
+          headHtml += `<th class="px-3.5 py-2.5 text-left font-semibold text-zinc-700 dark:text-zinc-300 whitespace-nowrap">${escapeHtml(col)}</th>`;
         });
         headHtml += '</tr>';
         thead.innerHTML = headHtml;
@@ -1450,17 +1496,17 @@
         // Body
         let bodyHtml = '';
         if (total === 0) {
-          bodyHtml = `<tr><td colspan="${currentResult.columns.length + 1}" class="px-3 py-8 text-center text-slate-400 dark:text-slate-500 italic">No rows found</td></tr>`;
+          bodyHtml = `<tr><td colspan="${currentResult.columns.length + 1}" class="px-3.5 py-10 text-center text-zinc-500 dark:text-zinc-400">No rows found</td></tr>`;
         } else {
           rows.forEach((row, i) => {
             const rowNum = startIdx + i + 1;
-            bodyHtml += `<tr class="hover:bg-slate-50 dark:hover:bg-slate-900/60 transition"><td class="px-3 py-1.5 text-slate-400 select-none">${rowNum}</td>`;
+            bodyHtml += `<tr class="hover:bg-zinc-50 dark:hover:bg-zinc-900/70 transition-colors duration-150"><td class="px-3.5 py-2 text-right text-zinc-400 dark:text-zinc-500 select-none tabular-nums">${rowNum}</td>`;
             row.forEach((val) => {
-              bodyHtml += '<td class="px-3 py-1.5 whitespace-nowrap">';
+              bodyHtml += '<td class="px-3.5 py-2 whitespace-nowrap text-zinc-900 dark:text-zinc-100">';
               if (val === null) {
-                bodyHtml += '<span class="italic text-slate-400">NULL</span>';
+                bodyHtml += '<span class="italic text-zinc-400 dark:text-zinc-500">NULL</span>';
               } else if (typeof val === 'string' && val.startsWith('<BLOB ')) {
-                bodyHtml += `<span class="px-1.5 py-0.5 rounded bg-blue-100 dark:bg-blue-950 text-blue-700 dark:text-blue-300 text-[10px]">${escapeHtml(val)}</span>`;
+                bodyHtml += `<span class="text-sky-700 dark:text-sky-400 font-medium">${escapeHtml(val)}</span>`;
               } else {
                 bodyHtml += escapeHtml(String(val));
               }
@@ -1521,10 +1567,10 @@
         if (tableDef.columns) {
           tableDef.columns.forEach((col) => {
             html += `
-            <tr class="hover:bg-slate-50 dark:hover:bg-slate-900/60">
-              <td class="px-3 py-1.5 font-semibold text-slate-800 dark:text-slate-200">${escapeHtml(col.name)}</td>
-              <td class="px-3 py-1.5 text-indigo-600 dark:text-indigo-400">${escapeHtml(col.type || 'TEXT')}</td>
-              <td class="px-3 py-1.5">${col.pk ? '<span class="px-1.5 py-0.5 rounded bg-amber-100 dark:bg-amber-950 text-amber-700 dark:text-amber-400 text-[10px] font-bold">PK</span>' : '-'}</td>
+            <tr class="hover:bg-zinc-50 dark:hover:bg-zinc-900/60 transition-colors duration-150">
+              <td class="px-3.5 py-2 font-semibold text-zinc-900 dark:text-zinc-100">${escapeHtml(col.name)}</td>
+              <td class="px-3.5 py-2 text-sky-700 dark:text-sky-400">${escapeHtml(col.type || 'TEXT')}</td>
+              <td class="px-3.5 py-2">${col.pk ? '<span class="font-semibold text-amber-700 dark:text-amber-400">Primary</span>' : '<span class="text-zinc-400">-</span>'}</td>
             </tr>
           `;
           });
@@ -1552,35 +1598,31 @@
         const dataView = document.getElementById('view-data');
         const schemaView = document.getElementById('view-schema');
 
+        const activeClasses = [
+          'border-sky-700',
+          'dark:border-sky-400',
+          'text-sky-700',
+          'dark:text-sky-400',
+        ];
+        const inactiveClasses = [
+          'border-transparent',
+          'text-zinc-500',
+          'dark:text-zinc-400',
+        ];
+
         if (tab === 'data') {
-          dataBtn.classList.add(
-            'border-indigo-600',
-            'text-indigo-600',
-            'dark:text-indigo-400',
-          );
-          dataBtn.classList.remove('border-transparent', 'text-slate-500');
-          schemaBtn.classList.remove(
-            'border-indigo-600',
-            'text-indigo-600',
-            'dark:text-indigo-400',
-          );
-          schemaBtn.classList.add('border-transparent', 'text-slate-500');
+          dataBtn.classList.add(...activeClasses);
+          dataBtn.classList.remove(...inactiveClasses);
+          schemaBtn.classList.remove(...activeClasses);
+          schemaBtn.classList.add(...inactiveClasses);
 
           dataView.classList.remove('hidden');
           schemaView.classList.add('hidden');
         } else {
-          schemaBtn.classList.add(
-            'border-indigo-600',
-            'text-indigo-600',
-            'dark:text-indigo-400',
-          );
-          schemaBtn.classList.remove('border-transparent', 'text-slate-500');
-          dataBtn.classList.remove(
-            'border-indigo-600',
-            'text-indigo-600',
-            'dark:text-indigo-400',
-          );
-          dataBtn.classList.add('border-transparent', 'text-slate-500');
+          schemaBtn.classList.add(...activeClasses);
+          schemaBtn.classList.remove(...inactiveClasses);
+          dataBtn.classList.remove(...activeClasses);
+          dataBtn.classList.add(...inactiveClasses);
 
           dataView.classList.add('hidden');
           schemaView.classList.remove('hidden');
@@ -1678,18 +1720,16 @@
         if (!navigator.onLine) {
           badge.classList.remove('hidden');
           badge.className =
-            'text-[10px] uppercase font-bold tracking-wider px-1.5 py-0.5 rounded bg-amber-100 dark:bg-amber-950/80 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-800 flex items-center gap-1';
-          badge.innerHTML =
-            '<span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> Offline Mode';
+            'inline-flex text-[13px] font-medium text-amber-700 dark:text-amber-400 items-center pl-2 border-l border-zinc-200 dark:border-zinc-800 whitespace-nowrap';
+          badge.textContent = 'Offline mode';
         } else if (
           navigator.serviceWorker &&
           navigator.serviceWorker.controller
         ) {
           badge.classList.remove('hidden');
           badge.className =
-            'text-[10px] uppercase font-bold tracking-wider px-1.5 py-0.5 rounded bg-emerald-100 dark:bg-emerald-950/80 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800 flex items-center gap-1';
-          badge.innerHTML =
-            '<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Offline Ready';
+            'inline-flex text-[13px] font-medium text-emerald-700 dark:text-emerald-400 items-center pl-2 border-l border-zinc-200 dark:border-zinc-800 whitespace-nowrap';
+          badge.textContent = 'Offline ready';
         }
       }
 
