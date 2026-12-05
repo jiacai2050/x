@@ -48,7 +48,7 @@ public enum CellValue: Hashable, Sendable, CustomStringConvertible {
     case integer(Int64)
     case real(Double)
     case text(String)
-    case blob(Int) // Byte count
+    case blob(Data)
 
     public var description: String {
         switch self {
@@ -56,8 +56,36 @@ public enum CellValue: Hashable, Sendable, CustomStringConvertible {
         case .integer(let v): return String(v)
         case .real(let v): return String(format: "%.4f", v)
         case .text(let v): return v
-        case .blob(let size): return "<\(size) bytes>"
+        case .blob(let data): return "<\(data.count) bytes>"
         }
+    }
+
+    public var copyText: String {
+        switch self {
+        case .blob(let data): return Self.formatBlob(data)
+        default: return description
+        }
+    }
+
+    public static func formatBlob(_ data: Data) -> String {
+        let hasControlBytes = data.contains { byte in
+            byte == 0 || (byte < 0x20 && byte != 0x09 && byte != 0x0A && byte != 0x0D) || byte == 0x7F
+        }
+        if !hasControlBytes, let text = String(data: data, encoding: .utf8) {
+            return text
+        }
+
+        let hexDigits: [UInt8] = Array("0123456789ABCDEF".utf8)
+        var bytes = [UInt8]()
+        bytes.reserveCapacity(data.count * 2 + 3)
+        bytes.append(UInt8(ascii: "X"))
+        bytes.append(UInt8(ascii: "'"))
+        for byte in data {
+            bytes.append(hexDigits[Int(byte >> 4)])
+            bytes.append(hexDigits[Int(byte & 0x0F)])
+        }
+        bytes.append(UInt8(ascii: "'"))
+        return String(decoding: bytes, as: UTF8.self)
     }
 
     public var isNull: Bool {
@@ -295,8 +323,12 @@ public final class DBClient: @unchecked Sendable {
                     values.append(.text(""))
                 }
             case DB_TYPE_BLOB:
-                let size = cVal.value.blob_val.size
-                values.append(.blob(size))
+                let slice = cVal.value.blob_val
+                if let ptr = slice.data, slice.size > 0 {
+                    values.append(.blob(Data(bytes: ptr, count: slice.size)))
+                } else {
+                    values.append(.blob(Data()))
+                }
             default:
                 values.append(.null)
             }

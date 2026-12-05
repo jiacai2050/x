@@ -83,7 +83,7 @@ public final class QueryTab: Identifiable {
         case (.integer(let v1), .real(let v2)): return Double(v1) < v2
         case (.real(let v1), .integer(let v2)): return v1 < Double(v2)
         case (.text(let v1), .text(let v2)): return v1.localizedStandardCompare(v2) == .orderedAscending
-        case (.blob(let v1), .blob(let v2)): return v1 < v2
+        case (.blob(let v1), .blob(let v2)): return v1.count < v2.count
         default:
             return a.description < b.description
         }
@@ -550,7 +550,7 @@ public final class DBViewModel {
                 case .integer(let v): return "\(v)"
                 case .real(let v): return "\(v)"
                 case .text(let t): return "\"\((t).replacingOccurrences(of: "\"", with: "\"\""))\""
-                case .blob(let size): return "<Blob \(size)B>"
+                case .blob(let data): return "\"\(CellValue.formatBlob(data).replacingOccurrences(of: "\"", with: "\"\""))\""
                 }
             }.joined(separator: ",") + "\n"
             try writeString(line)
@@ -571,7 +571,7 @@ public final class DBViewModel {
                 case .integer(let v): dict[col.name] = v
                 case .real(let v): dict[col.name] = v
                 case .text(let t): dict[col.name] = t
-                case .blob(let size): dict[col.name] = "<Blob \(size)B>"
+                case .blob(let data): dict[col.name] = CellValue.formatBlob(data)
                 }
             }
             list.append(dict)

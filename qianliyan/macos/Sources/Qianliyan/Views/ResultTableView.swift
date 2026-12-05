@@ -84,8 +84,9 @@ struct ResultTableView: View {
                                                     .padding(.horizontal, 8 * zoom)
                                                     .contentShape(Rectangle())
                                                     .onTapGesture(count: 2) {
-                                                        copyToClipboard(cell.description)
-                                                        tab.statusMessage = "Copied '\(cell.description.prefix(30))' to clipboard"
+                                                        let text = cell.copyText
+                                                        copyToClipboard(text)
+                                                        tab.statusMessage = "Copied '\(text.prefix(30))' to clipboard"
                                                     }
                                                     .help("Double-click cell to copy value")
 
@@ -362,12 +363,12 @@ struct ResultTableView: View {
             Text(t)
                 .font(.system(size: fontSize))
                 .lineLimit(1)
-        case .blob(let size):
+        case .blob(let data):
             HStack(spacing: 4) {
                 Image(systemName: "doc.zipper")
                     .foregroundColor(.secondary)
                     .font(.caption2)
-                Text("\(size) B")
+                Text("\(data.count) B")
                     .font(.system(size: fontSize, design: .monospaced))
                     .foregroundColor(.secondary)
             }
@@ -388,7 +389,7 @@ struct ResultTableView: View {
                 case .integer(let v): dict[col.name] = v
                 case .real(let v): dict[col.name] = v
                 case .text(let t): dict[col.name] = t
-                case .blob(let size): dict[col.name] = "<Blob \(size)B>"
+                case .blob(let data): dict[col.name] = CellValue.formatBlob(data)
                 }
             }
         }
@@ -405,7 +406,7 @@ struct ResultTableView: View {
             case .integer(let v): return "\(v)"
             case .real(let v): return "\(v)"
             case .text(let t): return "\"\((t).replacingOccurrences(of: "\"", with: "\"\""))\""
-            case .blob(let size): return "<Blob \(size)B>"
+            case .blob(let data): return "\"\(CellValue.formatBlob(data).replacingOccurrences(of: "\"", with: "\"\""))\""
             }
         }.joined(separator: ",")
         copyToClipboard(line)
