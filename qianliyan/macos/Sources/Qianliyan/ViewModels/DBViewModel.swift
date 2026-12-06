@@ -8,16 +8,18 @@ public struct RecentDB: Identifiable, Codable, Hashable {
     public let name: String
     public let path: String
     public var lastOpened: Date
+    public var readOnly: Bool
 
     enum CodingKeys: String, CodingKey {
-        case id, name, path, lastOpened
+        case id, name, path, lastOpened, readOnly
     }
 
-    public init(name: String, path: String, lastOpened: Date = Date(), id: UUID = UUID()) {
+    public init(name: String, path: String, lastOpened: Date = Date(), readOnly: Bool = false, id: UUID = UUID()) {
         self.id = id
         self.name = name
         self.path = path
         self.lastOpened = lastOpened
+        self.readOnly = readOnly
     }
 
     public init(from decoder: Decoder) throws {
@@ -26,6 +28,7 @@ public struct RecentDB: Identifiable, Codable, Hashable {
         self.name = try container.decode(String.self, forKey: .name)
         self.path = try container.decode(String.self, forKey: .path)
         self.lastOpened = try container.decodeIfPresent(Date.self, forKey: .lastOpened) ?? Date()
+        self.readOnly = try container.decodeIfPresent(Bool.self, forKey: .readOnly) ?? false
     }
 }
 
@@ -49,6 +52,10 @@ public final class QueryTab: Identifiable {
     public var tableName: String? = nil
     public var sortColumnIndex: Int? = nil
     public var sortAscending: Bool = true
+    public var filterText: String = ""
+    public var showFilterBar: Bool = false
+    public var selectedOriginalRow: Int? = nil
+    public var selectedColIndex: Int? = nil
 
     public init(title: String, sql: String, tableName: String? = nil, pageSize: Int = 100) {
         self.title = title
@@ -89,6 +96,36 @@ public final class QueryTab: Identifiable {
         }
     }
 
+    public var filteredAndSortedRowIndices: [Int] {
+        let sorted = sortedRowIndices
+        let query = filterText.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !query.isEmpty, let res = result else {
+            return sorted
+        }
+        return sorted.filter { rowIdx in
+            let row = res.row(at: rowIdx)
+            for cell in row {
+                switch cell {
+                case .null:
+                    if "NULL".localizedCaseInsensitiveContains(query) { return true }
+                case .integer(let v):
+                    if String(v).localizedCaseInsensitiveContains(query) { return true }
+                case .real(let v):
+                    if String(format: "%.4f", v).localizedCaseInsensitiveContains(query) { return true }
+                case .text(let t):
+                    if t.localizedCaseInsensitiveContains(query) { return true }
+                case .blob(let data):
+                    if "\(data.count) B".localizedCaseInsensitiveContains(query) { return true }
+                    if data.count <= 4096, let str = String(data: data, encoding: .utf8),
+                       str.localizedCaseInsensitiveContains(query) {
+                        return true
+                    }
+                }
+            }
+            return false
+        }
+    }
+
     public func toggleSort(column: Int) {
         if sortColumnIndex == column {
             if sortAscending {
@@ -120,6 +157,17 @@ public struct HistoryItem: Identifiable, Hashable, Codable {
     }
 }
 
+public struct InspectedCell: Identifiable {
+    public let id = UUID()
+    public let tabId: UUID
+    public let originalRow: Int
+    public let columnIndex: Int
+    public let column: ColumnInfo
+    public let value: CellValue
+    public let canEdit: Bool
+    public let startInEditMode: Bool
+}
+
 @Observable
 @MainActor
 public final class DBViewModel {
@@ -130,8 +178,13 @@ public final class DBViewModel {
     public var dbPath: String? = nil
     public var dbName: String = ""
     public var tables: [TableInfo] = []
+    public var views: [SchemaObject] = []
+    public var triggers: [SchemaObject] = []
     public var selectedTable: TableInfo? = nil
     public var selectedTableForDDL: TableInfo? = nil
+    public var selectedSchemaObjectForDDL: SchemaObject? = nil
+    public var inspectedCell: InspectedCell? = nil
+    public var isReadOnly: Bool = false
     public var showHistory: Bool = false
     public var showNewDBSheet: Bool = false
     public var showAbout: Bool = false
@@ -179,13 +232,24 @@ public final class DBViewModel {
         client.close()
         self.dbPath = nil
         self.dbName = ""
+        self.isReadOnly = false
         self.tables = []
+        self.views = []
+        self.triggers = []
         self.selectedTable = nil
+        self.selectedTableForDDL = nil
+        self.selectedSchemaObjectForDDL = nil
+        self.inspectedCell = nil
         self.viewMode = .home
     }
 
-    public func openRecent(_ recent: RecentDB) {
-        openDatabase(path: recent.path, name: recent.name)
+    public func openRecent(_ recent: RecentDB, readOnlyOverride: Bool? = nil) {
+        openDatabase(
+            path: recent.path,
+            name: recent.name,
+            readOnly: readOnlyOverride ?? recent.readOnly,
+            create: false
+        )
     }
 
     public func openFromPicker() {
@@ -201,7 +265,7 @@ public final class DBViewModel {
         if panel.runModal() == .OK, let url = panel.url {
             let existingEntry = recentDatabases.first(where: { $0.path == url.path })
             let defaultName = existingEntry?.name ?? url.deletingPathExtension().lastPathComponent
-            openDatabase(path: url.path, name: defaultName)
+            openDatabase(path: url.path, name: defaultName, readOnly: existingEntry?.readOnly ?? false, create: false)
         }
     }
 
@@ -284,28 +348,63 @@ public final class DBViewModel {
         }
     }
 
-    public func openDatabase(path: String?, name: String? = nil) {
+    public func openDatabase(path: String?, name: String? = nil, readOnly: Bool? = nil, create: Bool = true) {
+        let existingEntry = path != nil ? recentDatabases.first(where: { $0.path == path }) : nil
+        let requestedReadOnly = readOnly ?? existingEntry?.readOnly ?? false
+        var actualReadOnly = requestedReadOnly
+        var fallbackNote: String? = nil
+
         do {
-            try client.open(path: path)
+            do {
+                try client.open(path: path, readOnly: requestedReadOnly, create: create)
+            } catch {
+                // If opening an existing file read-write fails (e.g. OS-level read-only file), retry read-only
+                if !requestedReadOnly, let filePath = path, FileManager.default.fileExists(atPath: filePath) {
+                    try client.open(path: filePath, readOnly: true, create: false)
+                    actualReadOnly = true
+                    fallbackNote = "file is not writable"
+                } else {
+                    throw error
+                }
+            }
+
             self.dbPath = path ?? "In-Memory Database"
-            let existingEntry = path != nil ? recentDatabases.first(where: { $0.path == path }) : nil
+            self.isReadOnly = actualReadOnly
             let resolvedName = name ?? existingEntry?.name ?? (path != nil ? URL(fileURLWithPath: path!).lastPathComponent : "In-Memory")
             self.dbName = resolvedName
 
-            // Update recent list
+            // Update recent list (preserve existing readOnly config unless explicitly changed)
             if let path = path {
-                recordRecent(name: resolvedName, path: path)
+                let savedReadOnly = readOnly ?? existingEntry?.readOnly ?? actualReadOnly
+                recordRecent(name: resolvedName, path: path, readOnly: savedReadOnly)
             }
 
             self.viewMode = .workspace
             // Reset tabs
             self.tabs = [QueryTab(title: "Query 1", sql: "SELECT * FROM sqlite_master;")]
             self.activeTabId = tabs[0].id
-            activeTab.statusMessage = "Connected to \(resolvedName)"
+            if let note = fallbackNote {
+                activeTab.statusMessage = "Connected to \(resolvedName) (Read-Only: \(note))"
+            } else {
+                activeTab.statusMessage = actualReadOnly ? "Connected to \(resolvedName) (Read-Only)" : "Connected to \(resolvedName)"
+            }
             refreshSchema()
         } catch {
             activeTab.errorMessage = error.localizedDescription
             activeTab.statusMessage = "Failed to open database"
+        }
+    }
+
+    public func updateDatabaseConfig(name: String, readOnly: Bool) {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !trimmed.isEmpty {
+            self.dbName = trimmed
+        }
+        if readOnly != self.isReadOnly {
+            setReadOnly(readOnly)
+        }
+        if let path = self.dbPath, path != ":memory:", path != "In-Memory Database" {
+            recordRecent(name: self.dbName, path: path, readOnly: self.isReadOnly)
         }
     }
 
@@ -314,28 +413,37 @@ public final class DBViewModel {
         guard !trimmed.isEmpty else { return }
         self.dbName = trimmed
         if let path = self.dbPath {
-            recordRecent(name: trimmed, path: path)
+            recordRecent(name: trimmed, path: path, readOnly: self.isReadOnly)
         }
         activeTab.statusMessage = "Database renamed to '\(trimmed)'"
     }
 
-    public func renameRecentDatabase(path: String, newName: String) {
+    public func updateRecentDatabase(path: String, newName: String, readOnly: Bool) {
         let trimmed = newName.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
         if let idx = recentDatabases.firstIndex(where: { $0.path == path }) {
             let item = recentDatabases[idx]
-            let updated = RecentDB(name: trimmed, path: item.path, lastOpened: item.lastOpened)
+            let updated = RecentDB(name: trimmed, path: item.path, lastOpened: item.lastOpened, readOnly: readOnly, id: item.id)
             recentDatabases[idx] = updated
             saveRecentDatabases()
             if dbPath == path {
                 self.dbName = trimmed
+                if readOnly != self.isReadOnly {
+                    setReadOnly(readOnly)
+                }
             }
         }
     }
 
-    private func recordRecent(name: String, path: String) {
+    public func renameRecentDatabase(path: String, newName: String) {
+        let existingReadOnly = recentDatabases.first(where: { $0.path == path })?.readOnly ?? false
+        updateRecentDatabase(path: path, newName: newName, readOnly: existingReadOnly)
+    }
+
+    private func recordRecent(name: String, path: String, readOnly: Bool = false) {
+        let existingId = recentDatabases.first(where: { $0.path == path })?.id ?? UUID()
         recentDatabases.removeAll(where: { $0.path == path })
-        let newEntry = RecentDB(name: name, path: path, lastOpened: Date())
+        let newEntry = RecentDB(name: name, path: path, lastOpened: Date(), readOnly: readOnly, id: existingId)
         recentDatabases.insert(newEntry, at: 0)
         if recentDatabases.count > 20 { recentDatabases.removeLast() }
         saveRecentDatabases()
@@ -394,10 +502,93 @@ public final class DBViewModel {
         }
     }
 
+    public func toggleReadOnly() {
+        setReadOnly(!isReadOnly)
+    }
+
+    public func setReadOnly(_ targetReadOnly: Bool) {
+        guard targetReadOnly != isReadOnly else { return }
+
+        if let path = dbPath, path != ":memory:", path != "In-Memory Database", client.isOpen {
+            do {
+                try client.open(path: path, readOnly: targetReadOnly, create: false)
+                self.isReadOnly = targetReadOnly
+                for t in tabs {
+                    if let res = t.result, res.hasMore {
+                        t.result = res.withHasMore(false)
+                    }
+                }
+                recordRecent(name: self.dbName, path: path, readOnly: targetReadOnly)
+                activeTab.statusMessage = targetReadOnly
+                    ? "Reopened in Read-Only Mode"
+                    : "Reopened in Read-Write Mode"
+            } catch {
+                // Restore previous read-only connection so the workspace stays usable
+                try? client.open(path: path, readOnly: self.isReadOnly, create: false)
+                activeTab.statusMessage = "Failed to switch mode: \(error.localizedDescription)"
+            }
+        } else {
+            self.isReadOnly = targetReadOnly
+            if client.isOpen {
+                applyReadOnlyPragma(targetReadOnly)
+            }
+            activeTab.statusMessage = targetReadOnly
+                ? "Read-Only Mode enabled"
+                : "Read-Write Mode enabled"
+        }
+    }
+
+    private func applyReadOnlyPragma(_ readOnly: Bool) {
+        let sql = readOnly ? "PRAGMA query_only = ON;" : "PRAGMA query_only = OFF;"
+        Task {
+            do {
+                _ = try await client.query(sql: sql, limit: 1)
+                client.closeCursor()
+            } catch {
+                activeTab.statusMessage = "Failed to set read-only mode: \(error.localizedDescription)"
+            }
+        }
+    }
+
     public func refreshSchema() {
         Task {
             do {
                 self.tables = try await client.getSchema()
+                let metaRes = try await client.query(
+                    sql: "SELECT name, type, tbl_name, sql FROM sqlite_master WHERE type IN ('view', 'trigger') ORDER BY type, name;",
+                    limit: 2000
+                )
+                client.closeCursor()
+                var loadedViews: [SchemaObject] = []
+                var loadedTriggers: [SchemaObject] = []
+                for r in 0..<metaRes.rowCount {
+                    guard metaRes.columnCount >= 4 else { break }
+                    let name: String = {
+                        if case .text(let s) = metaRes[r, 0] { return s }
+                        return ""
+                    }()
+                    let type: String = {
+                        if case .text(let s) = metaRes[r, 1] { return s }
+                        return ""
+                    }()
+                    let tblName: String? = {
+                        if case .text(let s) = metaRes[r, 2], !s.isEmpty { return s }
+                        return nil
+                    }()
+                    let sql: String? = {
+                        if case .text(let s) = metaRes[r, 3], !s.isEmpty { return s }
+                        return nil
+                    }()
+                    guard !name.isEmpty else { continue }
+                    let obj = SchemaObject(name: name, type: type, tableName: tblName, sql: sql)
+                    if type == "view" {
+                        loadedViews.append(obj)
+                    } else if type == "trigger" {
+                        loadedTriggers.append(obj)
+                    }
+                }
+                self.views = loadedViews
+                self.triggers = loadedTriggers
             } catch {
                 activeTab.errorMessage = "Failed to load schema: \(error.localizedDescription)"
             }
@@ -406,23 +597,189 @@ public final class DBViewModel {
 
     public func selectTable(_ table: TableInfo) {
         self.selectedTable = table
+        let escaped = Self.quoteIdentifier(table.name)
         if let existing = tabs.first(where: { $0.tableName == table.name }) {
             self.activeTabId = existing.id
-            executeQuery()
+            executeQuery(on: existing)
         } else {
-            newTab(title: table.name, sql: "SELECT * FROM \"\(table.name)\";", tableName: table.name)
+            newTab(title: table.name, sql: "SELECT * FROM \(escaped);", tableName: table.name)
             executeQuery()
         }
     }
 
-    public func executeQuery(overrideSql: String? = nil) {
+    public func openTableInNewTab(_ table: TableInfo) {
+        self.selectedTable = table
+        let escaped = Self.quoteIdentifier(table.name)
+        newTab(title: table.name, sql: "SELECT * FROM \(escaped);", tableName: table.name)
+        executeQuery()
+    }
+
+    public func countRows(for table: TableInfo) {
+        let escaped = Self.quoteIdentifier(table.name)
+        newTab(title: "COUNT \(table.name)", sql: "SELECT COUNT(*) AS row_count FROM \(escaped);", tableName: nil)
+        executeQuery()
+    }
+
+    public func selectView(_ view: SchemaObject) {
+        let escaped = Self.quoteIdentifier(view.name)
+        if let existing = tabs.first(where: { $0.title == view.name && $0.sql == "SELECT * FROM \(escaped);" }) {
+            self.activeTabId = existing.id
+            executeQuery()
+        } else {
+            newTab(title: view.name, sql: "SELECT * FROM \(escaped);", tableName: nil)
+            executeQuery()
+        }
+    }
+
+    public static func quoteIdentifier(_ name: String) -> String {
+        "\"\(name.replacingOccurrences(of: "\"", with: "\"\""))\""
+    }
+
+    public func editableTable(for tab: QueryTab) -> TableInfo? {
+        guard !isReadOnly,
+              let tblName = tab.tableName,
+              let table = tables.first(where: { $0.name == tblName }),
+              let res = tab.result else {
+            return nil
+        }
+        let pkCols = table.columns.filter(\.isPK)
+        guard !pkCols.isEmpty else { return nil }
+        let resColNames = Set(res.columns.map(\.name))
+        guard pkCols.allSatisfy({ resColNames.contains($0.name) }) else { return nil }
+        return table
+    }
+
+    private func primaryKeyWhereClause(for table: TableInfo, in result: QueryResultData, originalRow: Int) -> String? {
+        let pkCols = table.columns.filter(\.isPK).sorted { ($0.pk ?? 0) < ($1.pk ?? 0) }
+        guard !pkCols.isEmpty else { return nil }
+        var clauses: [String] = []
+        for pkCol in pkCols {
+            guard let colIdx = result.columns.firstIndex(where: { $0.name == pkCol.name }) else {
+                return nil
+            }
+            let val = result[originalRow, colIdx]
+            let quotedCol = Self.quoteIdentifier(pkCol.name)
+            if case .null = val {
+                clauses.append("\(quotedCol) IS NULL")
+            } else {
+                clauses.append("\(quotedCol) = \(val.sqlLiteral)")
+            }
+        }
+        return clauses.joined(separator: " AND ")
+    }
+
+    public func updateCell(tab: QueryTab, originalRow: Int, columnIndex: Int, newValue: CellValue) {
+        guard let table = editableTable(for: tab),
+              let res = tab.result,
+              originalRow >= 0 && originalRow < res.rowCount,
+              columnIndex >= 0 && columnIndex < res.columnCount,
+              let whereClause = primaryKeyWhereClause(for: table, in: res, originalRow: originalRow) else {
+            tab.statusMessage = isReadOnly ? "Cannot edit in Read-Only Mode" : "Row cannot be edited (missing primary key)"
+            return
+        }
+
+        let targetCol = Self.quoteIdentifier(res.columns[columnIndex].name)
+        let targetTable = Self.quoteIdentifier(table.name)
+        let colName = res.columns[columnIndex].name
+        let sql = "UPDATE \(targetTable) SET \(targetCol) = \(newValue.sqlLiteral) WHERE \(whereClause);"
+
+        Task {
+            do {
+                _ = try await client.query(sql: sql, limit: 1)
+                client.closeCursor()
+                executeQuery(
+                    on: tab,
+                    overrideSql: "SELECT * FROM \(targetTable);",
+                    completionStatus: "Updated \(colName) in \(table.name)"
+                )
+            } catch {
+                tab.errorMessage = "Update failed: \(error.localizedDescription)"
+                tab.statusMessage = "Update failed"
+            }
+        }
+    }
+
+    public func deleteRow(tab: QueryTab, originalRow: Int) {
+        guard let table = editableTable(for: tab),
+              let res = tab.result,
+              originalRow >= 0 && originalRow < res.rowCount,
+              let whereClause = primaryKeyWhereClause(for: table, in: res, originalRow: originalRow) else {
+            tab.statusMessage = isReadOnly ? "Cannot delete in Read-Only Mode" : "Row cannot be deleted (missing primary key)"
+            return
+        }
+
+        let targetTable = Self.quoteIdentifier(table.name)
+        let sql = "DELETE FROM \(targetTable) WHERE \(whereClause);"
+
+        Task {
+            do {
+                _ = try await client.query(sql: sql, limit: 1)
+                client.closeCursor()
+                tab.selectedOriginalRow = nil
+                tab.selectedColIndex = nil
+                executeQuery(
+                    on: tab,
+                    overrideSql: "SELECT * FROM \(targetTable);",
+                    completionStatus: "Deleted row from \(table.name)"
+                )
+            } catch {
+                tab.errorMessage = "Delete failed: \(error.localizedDescription)"
+                tab.statusMessage = "Delete failed"
+            }
+        }
+    }
+
+    public func inspectCell(tab: QueryTab, originalRow: Int, columnIndex: Int, startInEditMode: Bool = false) {
+        guard let res = tab.result,
+              originalRow >= 0 && originalRow < res.rowCount,
+              columnIndex >= 0 && columnIndex < res.columnCount else {
+            return
+        }
+        let canEdit = editableTable(for: tab) != nil
+        self.inspectedCell = InspectedCell(
+            tabId: tab.id,
+            originalRow: originalRow,
+            columnIndex: columnIndex,
+            column: res.columns[columnIndex],
+            value: res[originalRow, columnIndex],
+            canEdit: canEdit,
+            startInEditMode: startInEditMode && canEdit
+        )
+    }
+
+    public func inspectSelectedCell(startInEditMode: Bool = false) {
         let tab = activeTab
+        guard let row = tab.selectedOriginalRow, let col = tab.selectedColIndex else { return }
+        inspectCell(tab: tab, originalRow: row, columnIndex: col, startInEditMode: startInEditMode)
+    }
+
+    public func copySelectedCell() {
+        let tab = activeTab
+        guard let res = tab.result,
+              let row = tab.selectedOriginalRow,
+              let col = tab.selectedColIndex,
+              row >= 0 && row < res.rowCount,
+              col >= 0 && col < res.columnCount else {
+            return
+        }
+        let text = res[row, col].copyText
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(text, forType: .string)
+        tab.statusMessage = "Copied '\(text.prefix(30))' to clipboard"
+    }
+
+    public func executeQuery(
+        on targetTab: QueryTab? = nil,
+        overrideSql: String? = nil,
+        completionStatus: String? = nil
+    ) {
+        let tab = targetTab ?? activeTab
         let targetSql = overrideSql ?? (tab.selectedSQL?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false ? tab.selectedSQL! : tab.sql)
         let trimmed = targetSql.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
 
         if let tbl = tab.tableName {
-            let defaultSql = "SELECT * FROM \"\(tbl)\";"
+            let defaultSql = "SELECT * FROM \(Self.quoteIdentifier(tbl));"
             if trimmed != defaultSql {
                 tab.tableName = nil
             }
@@ -431,6 +788,8 @@ public final class DBViewModel {
         tab.isExecuting = true
         tab.isFetchingMore = false
         tab.errorMessage = nil
+        tab.selectedOriginalRow = nil
+        tab.selectedColIndex = nil
         tab.statusMessage = "Executing query..."
 
         Task {
@@ -440,19 +799,25 @@ public final class DBViewModel {
                 tab.result = res
                 tab.isExecuting = false
 
-                let item = HistoryItem(
-                    sql: trimmed,
-                    timestamp: Date(),
-                    durationMs: res.executionTimeMs,
-                    rowCount: res.rowCount
-                )
-                self.history.insert(item, at: 0)
-                if self.history.count > 100 { self.history.removeLast() }
-                self.saveHistory()
+                if completionStatus == nil {
+                    let item = HistoryItem(
+                        sql: trimmed,
+                        timestamp: Date(),
+                        durationMs: res.executionTimeMs,
+                        rowCount: res.rowCount
+                    )
+                    self.history.insert(item, at: 0)
+                    if self.history.count > 100 { self.history.removeLast() }
+                    self.saveHistory()
+                }
 
-                let countStr = "\(res.rowCount) row(s)"
-                let moreStr = res.hasMore ? " (more available)" : ""
-                tab.statusMessage = "\(countStr)\(moreStr) returned in \(String(format: "%.2f", res.executionTimeMs)) ms"
+                if let status = completionStatus {
+                    tab.statusMessage = status
+                } else {
+                    let countStr = "\(res.rowCount) row(s)"
+                    let moreStr = res.hasMore ? " (more available)" : ""
+                    tab.statusMessage = "\(countStr)\(moreStr) returned in \(String(format: "%.2f", res.executionTimeMs)) ms"
+                }
             } catch {
                 guard tab.isExecuting else { return }
                 tab.isExecuting = false
@@ -540,8 +905,8 @@ public final class DBViewModel {
         let header = res.columns.map { "\"\($0.name.replacingOccurrences(of: "\"", with: "\"\""))\"" }.joined(separator: ",") + "\n"
         try writeString(header)
 
-        // 2. Rows (using sortedRowIndices to preserve active sorting without full array duplication)
-        let indices = tab.sortedRowIndices
+        // 2. Rows (using filteredAndSortedRowIndices to preserve active filter & sorting)
+        let indices = tab.filteredAndSortedRowIndices
         for idx in indices {
             let row = res.row(at: idx)
             let line = row.map { cell -> String in
@@ -559,7 +924,7 @@ public final class DBViewModel {
 
     public func exportJSON(for tab: QueryTab, to url: URL) throws {
         guard let res = tab.result else { return }
-        let indices = tab.sortedRowIndices
+        let indices = tab.filteredAndSortedRowIndices
         var list: [[String: Any]] = []
         list.reserveCapacity(indices.count)
         for r in indices {

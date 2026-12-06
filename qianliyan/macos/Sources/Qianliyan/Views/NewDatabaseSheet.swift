@@ -112,6 +112,6 @@ struct NewDatabaseSheet: View {
         let finalName = trimmedName.isEmpty ? URL(fileURLWithPath: trimmedPath).deletingPathExtension().lastPathComponent : trimmedName
 
         dismiss()
-        viewModel.openDatabase(path: trimmedPath, name: finalName)
+        viewModel.openDatabase(path: trimmedPath, name: finalName, readOnly: false, create: true)
     }
 }

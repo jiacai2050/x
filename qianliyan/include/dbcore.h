@@ -82,9 +82,12 @@ uint8_t* db_alloc(size_t size);
 // Free heap buffer allocated by db_alloc.
 void db_free(uint8_t* ptr, size_t size);
 
-// Open database from filesystem path. Returns handle, or NULL on error.
+// Open database from filesystem path (read-write, create if missing). Returns handle, or NULL on error.
 // Optional error_out can be passed, or caller can read db_errmsg(handle).
 DbHandle db_open(const char* path, char** error_out);
+
+// Open database with explicit read_only and create options. Returns handle, or NULL on error.
+DbHandle db_open_with_options(const char* path, bool read_only, bool create, char** error_out);
 
 // Close database handle.
 void db_close(DbHandle handle);

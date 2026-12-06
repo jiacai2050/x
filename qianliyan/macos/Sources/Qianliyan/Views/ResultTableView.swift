@@ -4,6 +4,9 @@ import AppKit
 struct ResultTableView: View {
     @Bindable var viewModel: DBViewModel
     @State private var customColumnWidths: [Int: CGFloat] = [:]
+    @State private var pendingDeleteRow: Int? = nil
+    @FocusState private var isFilterFocused: Bool
+    @FocusState private var isTableFocused: Bool
 
     private func getColumnWidth(index: Int, result: QueryResultData, zoom: CGFloat, extraPerCol: CGFloat) -> CGFloat {
         if let custom = customColumnWidths[index] {
@@ -15,6 +18,7 @@ struct ResultTableView: View {
     var body: some View {
         let tab = viewModel.activeTab
         let zoom = CGFloat(viewModel.tableZoomLevel)
+        let visibleIndices = tab.filteredAndSortedRowIndices
 
         VStack(spacing: 0) {
             if let error = tab.errorMessage {
@@ -44,9 +48,60 @@ struct ResultTableView: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else {
                     let colCount = result.columns.count
-                    let sortedIndices = tab.sortedRowIndices
-                    let rowCount = sortedIndices.count
+                    let rowCount = visibleIndices.count
                     let indexColWidth = max(42, 48 * zoom)
+                    let isEditable = viewModel.editableTable(for: tab) != nil
+
+                    if tab.showFilterBar {
+                        HStack(spacing: 8) {
+                            Image(systemName: "line.3.horizontal.decrease.circle")
+                                .foregroundColor(.secondary)
+                                .font(.caption)
+
+                            TextField("Filter loaded rows...", text: Binding(
+                                get: { tab.filterText },
+                                set: { tab.filterText = $0 }
+                            ))
+                            .textFieldStyle(.plain)
+                            .font(.caption)
+                            .focused($isFilterFocused)
+                            .onExitCommand {
+                                if !tab.filterText.isEmpty {
+                                    tab.filterText = ""
+                                } else {
+                                    tab.showFilterBar = false
+                                }
+                            }
+
+                            if !tab.filterText.isEmpty {
+                                Text("\(rowCount) / \(result.rowCount)")
+                                    .font(.caption2.monospacedDigit())
+                                    .foregroundColor(.secondary)
+
+                                Button(action: { tab.filterText = "" }) {
+                                    Image(systemName: "xmark.circle.fill")
+                                        .font(.caption)
+                                        .foregroundColor(.secondary)
+                                }
+                                .buttonStyle(.plain)
+                            }
+
+                            Button(action: {
+                                tab.filterText = ""
+                                tab.showFilterBar = false
+                            }) {
+                                Text("Done")
+                                    .font(.caption)
+                            }
+                            .buttonStyle(.borderless)
+                        }
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 6)
+                        .background(Color(NSColor.controlBackgroundColor))
+                        .onAppear { isFilterFocused = true }
+
+                        Divider()
+                    }
 
                     GeometryReader { geo in
                         // Available width for data columns
@@ -63,44 +118,92 @@ struct ResultTableView: View {
                             LazyVStack(alignment: .leading, spacing: 0, pinnedViews: [.sectionHeaders]) {
                                 Section {
                                     ForEach(0..<rowCount, id: \.self) { r in
-                                        let sortedIdx = sortedIndices[r]
+                                        let sortedIdx = visibleIndices[r]
+                                        let isSelectedRow = tab.selectedOriginalRow == sortedIdx
                                         HStack(spacing: 0) {
                                             // Row Index
                                             Text("\(r + 1)")
                                                 .font(.system(size: 11 * zoom, design: .monospaced))
-                                                .foregroundColor(.secondary)
+                                                .foregroundColor(isSelectedRow ? .accentColor : .secondary)
                                                 .frame(width: indexColWidth, alignment: .trailing)
                                                 .padding(.trailing, 8)
 
                                             Divider().frame(height: 24 * zoom)
 
-                                            // Row Cells (lightweight, double click to copy, no heavy per-cell contextMenu)
+                                            // Row Cells (single click select, double click copy, Space to inspect)
                                             ForEach(0..<colCount, id: \.self) { c in
                                                 let cell = result[sortedIdx, c]
                                                 let cellW = getColumnWidth(index: c, result: result, zoom: zoom, extraPerCol: extraPerCol)
+                                                let isSelectedCell = isSelectedRow && tab.selectedColIndex == c
 
                                                 cellView(for: cell, zoom: zoom)
                                                     .frame(width: cellW, alignment: .leading)
                                                     .padding(.horizontal, 8 * zoom)
+                                                    .padding(.vertical, 2)
+                                                    .background(
+                                                        isSelectedCell
+                                                            ? RoundedRectangle(cornerRadius: 3).stroke(Color.accentColor, lineWidth: 1.5)
+                                                            : nil
+                                                    )
                                                     .contentShape(Rectangle())
                                                     .onTapGesture(count: 2) {
+                                                        tab.selectedOriginalRow = sortedIdx
+                                                        tab.selectedColIndex = c
+                                                        isTableFocused = true
                                                         let text = cell.copyText
                                                         copyToClipboard(text)
                                                         tab.statusMessage = "Copied '\(text.prefix(30))' to clipboard"
                                                     }
-                                                    .help("Double-click cell to copy value")
+                                                    .onTapGesture(count: 1) {
+                                                        tab.selectedOriginalRow = sortedIdx
+                                                        tab.selectedColIndex = c
+                                                        isTableFocused = true
+                                                    }
+                                                    .help("Click to select (Space to inspect) · Double-click to copy")
 
                                                 Divider().frame(height: 24 * zoom)
                                             }
                                         }
                                         .padding(.vertical, 4 * zoom)
-                                        .background(r % 2 == 1 ? Color.secondary.opacity(0.04) : Color.clear)
+                                        .background(
+                                            isSelectedRow
+                                                ? Color.accentColor.opacity(0.08)
+                                                : (r % 2 == 1 ? Color.secondary.opacity(0.04) : Color.clear)
+                                        )
                                         .contextMenu {
+                                            let targetCol = (isSelectedRow ? tab.selectedColIndex : nil) ?? 0
+                                            if targetCol < colCount {
+                                                Button("Inspect '\(result.columns[targetCol].name)'...") {
+                                                    tab.selectedOriginalRow = sortedIdx
+                                                    tab.selectedColIndex = targetCol
+                                                    viewModel.inspectCell(tab: tab, originalRow: sortedIdx, columnIndex: targetCol)
+                                                }
+                                                if isEditable {
+                                                    Button("Edit '\(result.columns[targetCol].name)'...") {
+                                                        tab.selectedOriginalRow = sortedIdx
+                                                        tab.selectedColIndex = targetCol
+                                                        viewModel.inspectCell(tab: tab, originalRow: sortedIdx, columnIndex: targetCol, startInEditMode: true)
+                                                    }
+                                                }
+                                                Divider()
+                                            }
                                             Button("Copy Row as JSON") {
                                                 copyRowAsJSON(Array(result.row(at: sortedIdx)), columns: result.columns)
+                                                tab.statusMessage = "Copied row as JSON"
                                             }
                                             Button("Copy Row as CSV") {
                                                 copyRowAsCSV(Array(result.row(at: sortedIdx)))
+                                                tab.statusMessage = "Copied row as CSV"
+                                            }
+                                            Button("Copy Row as INSERT SQL") {
+                                                copyRowAsInsertSQL(Array(result.row(at: sortedIdx)), columns: result.columns, tableName: tab.tableName)
+                                                tab.statusMessage = "Copied row as INSERT SQL"
+                                            }
+                                            if isEditable {
+                                                Divider()
+                                                Button("Delete Row...", role: .destructive) {
+                                                    pendingDeleteRow = sortedIdx
+                                                }
                                             }
                                         }
 
@@ -161,11 +264,14 @@ struct ResultTableView: View {
                                                 }
                                             }
 
-                                            // Drag handle for column width resizing
+                                            // Drag handle for column width resizing (double-click to auto-fit)
                                             Rectangle()
                                                 .fill(Color.secondary.opacity(0.2))
                                                 .frame(width: 4, height: 28 * zoom)
                                                 .contentShape(Rectangle())
+                                                .onTapGesture(count: 2) {
+                                                    autoFitColumn(index: c, result: result, zoom: zoom)
+                                                }
                                                 .gesture(
                                                     DragGesture()
                                                         .onChanged { value in
@@ -173,6 +279,7 @@ struct ResultTableView: View {
                                                             customColumnWidths[c] = max(50, currentW + value.translation.width)
                                                         }
                                                 )
+                                                .help("Drag to resize · Double-click to auto-fit")
                                         }
                                     }
                                     .padding(.vertical, 4 * zoom)
@@ -184,6 +291,44 @@ struct ResultTableView: View {
                         }
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .focusable()
+                    .focused($isTableFocused)
+                    .focusEffectDisabled()
+                    .onKeyPress(.upArrow) {
+                        moveSelection(rowDelta: -1, colDelta: 0, visibleIndices: visibleIndices, colCount: colCount)
+                        return .handled
+                    }
+                    .onKeyPress(.downArrow) {
+                        moveSelection(rowDelta: 1, colDelta: 0, visibleIndices: visibleIndices, colCount: colCount)
+                        return .handled
+                    }
+                    .onKeyPress(.leftArrow) {
+                        moveSelection(rowDelta: 0, colDelta: -1, visibleIndices: visibleIndices, colCount: colCount)
+                        return .handled
+                    }
+                    .onKeyPress(.rightArrow) {
+                        moveSelection(rowDelta: 0, colDelta: 1, visibleIndices: visibleIndices, colCount: colCount)
+                        return .handled
+                    }
+                    .onKeyPress(.space) {
+                        if tab.selectedOriginalRow != nil, tab.selectedColIndex != nil {
+                            viewModel.inspectSelectedCell()
+                            return .handled
+                        }
+                        return .ignored
+                    }
+                    .onKeyPress(characters: CharacterSet(charactersIn: "cC")) { press in
+                        if press.modifiers.contains(.command),
+                           let r = tab.selectedOriginalRow,
+                           let c = tab.selectedColIndex,
+                           r < result.rowCount, c < result.columnCount {
+                            let text = result[r, c].copyText
+                            copyToClipboard(text)
+                            tab.statusMessage = "Copied '\(text.prefix(30))' to clipboard"
+                            return .handled
+                        }
+                        return .ignored
+                    }
                 }
             } else {
                 VStack(spacing: 8) {
@@ -205,6 +350,21 @@ struct ResultTableView: View {
 
             // Bottom Pagination & Status Bar
             HStack(spacing: 12) {
+                if viewModel.isReadOnly {
+                    HStack(spacing: 3) {
+                        Image(systemName: "lock.fill")
+                            .font(.caption2)
+                        Text("RO")
+                            .font(.caption2.bold())
+                    }
+                    .foregroundColor(.orange)
+                    .padding(.horizontal, 5)
+                    .padding(.vertical, 2)
+                    .background(Color.orange.opacity(0.15))
+                    .cornerRadius(4)
+                    .help("Read-Only Mode is active")
+                }
+
                 // Status message
                 if let status = tab.statusMessage {
                     let isExpired = status.contains("Cursor expired")
@@ -234,9 +394,34 @@ struct ResultTableView: View {
                 // Result Stream & Fetch More Controls
                 if let res = tab.result, !res.columns.isEmpty {
                     HStack(spacing: 8) {
-                        Text("\(res.rowCount) row(s)")
+                        let visibleCount = visibleIndices.count
+                        let isFiltered = !tab.filterText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                        Text(isFiltered ? "\(visibleCount) / \(res.rowCount) row(s)" : "\(res.rowCount) row(s)")
                             .font(.caption.monospacedDigit())
                             .foregroundColor(.secondary)
+
+                        Button(action: {
+                            tab.showFilterBar.toggle()
+                            if !tab.showFilterBar {
+                                tab.filterText = ""
+                            }
+                        }) {
+                            Image(systemName: tab.showFilterBar ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease.circle")
+                                .font(.caption)
+                                .foregroundColor(tab.showFilterBar ? .accentColor : .secondary)
+                        }
+                        .buttonStyle(.plain)
+                        .help("Filter Results (⌘F)")
+
+                        if tab.selectedOriginalRow != nil && tab.selectedColIndex != nil {
+                            Button(action: { viewModel.inspectSelectedCell() }) {
+                                Image(systemName: "eye")
+                                    .font(.caption)
+                                    .foregroundColor(.accentColor)
+                            }
+                            .buttonStyle(.plain)
+                            .help("Inspect Selected Cell (Space)")
+                        }
 
                         if res.hasMore {
                             Button(action: { viewModel.fetchMore() }) {
@@ -337,6 +522,61 @@ struct ResultTableView: View {
             .background(.bar)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .alert("Delete Row?", isPresented: Binding(
+            get: { pendingDeleteRow != nil },
+            set: { if !$0 { pendingDeleteRow = nil } }
+        )) {
+            Button("Cancel", role: .cancel) {
+                pendingDeleteRow = nil
+            }
+            Button("Delete", role: .destructive) {
+                if let row = pendingDeleteRow {
+                    viewModel.deleteRow(tab: viewModel.activeTab, originalRow: row)
+                    pendingDeleteRow = nil
+                }
+            }
+        } message: {
+            Text("This will permanently execute a DELETE statement on '\(viewModel.activeTab.tableName ?? "table")' using its primary key.")
+        }
+    }
+
+    private func moveSelection(rowDelta: Int, colDelta: Int, visibleIndices: [Int], colCount: Int) {
+        let tab = viewModel.activeTab
+        guard !visibleIndices.isEmpty, colCount > 0 else { return }
+
+        let currentPos: Int
+        if let origRow = tab.selectedOriginalRow, let idx = visibleIndices.firstIndex(of: origRow) {
+            currentPos = idx
+        } else {
+            currentPos = 0
+        }
+        let currentCol = tab.selectedColIndex ?? 0
+
+        let nextPos = max(0, min(visibleIndices.count - 1, currentPos + rowDelta))
+        let nextCol = max(0, min(colCount - 1, currentCol + colDelta))
+
+        tab.selectedOriginalRow = visibleIndices[nextPos]
+        tab.selectedColIndex = nextCol
+    }
+
+    private func autoFitColumn(index colIndex: Int, result: QueryResultData, zoom: CGFloat) {
+        let headerChars = max(result.columns[colIndex].name.count, result.columns[colIndex].type.count)
+        var maxChars = headerChars
+        let sampleRows = min(result.rowCount, 100)
+        for r in 0..<sampleRows {
+            let cell = result[r, colIndex]
+            let len: Int
+            switch cell {
+            case .null: len = 4
+            case .integer(let v): len = String(v).count
+            case .real(let v): len = String(format: "%.4f", v).count
+            case .text(let t): len = min(60, t.prefix(60).count)
+            case .blob(let d): len = "\(d.count) B".count + 3
+            }
+            if len > maxChars { maxChars = len }
+        }
+        let estimated = CGFloat(maxChars) * 8.2 * zoom + 28
+        customColumnWidths[colIndex] = max(70, min(420, estimated))
     }
 
     private func baseColumnWidth(for colIndex: Int, in result: QueryResultData) -> CGFloat {
@@ -410,6 +650,14 @@ struct ResultTableView: View {
             }
         }.joined(separator: ",")
         copyToClipboard(line)
+    }
+
+    private func copyRowAsInsertSQL(_ row: [CellValue], columns: [ColumnInfo], tableName: String?) {
+        let tbl = DBViewModel.quoteIdentifier(tableName ?? "table_name")
+        let colList = columns.map { DBViewModel.quoteIdentifier($0.name) }.joined(separator: ", ")
+        let valList = row.map(\.sqlLiteral).joined(separator: ", ")
+        let sql = "INSERT INTO \(tbl) (\(colList)) VALUES (\(valList));"
+        copyToClipboard(sql)
     }
 
     private func exportCSV() {

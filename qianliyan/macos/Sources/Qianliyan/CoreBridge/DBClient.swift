@@ -43,6 +43,21 @@ public struct TableInfo: Identifiable, Hashable, Codable, Sendable {
     public let indexes: [IndexInfo]
 }
 
+public struct SchemaObject: Identifiable, Hashable, Codable, Sendable {
+    public var id: String { "\(type):\(name)" }
+    public let name: String
+    public let type: String // "view" or "trigger"
+    public let tableName: String?
+    public let sql: String?
+
+    public init(name: String, type: String, tableName: String? = nil, sql: String? = nil) {
+        self.name = name
+        self.type = type
+        self.tableName = tableName
+        self.sql = sql
+    }
+}
+
 public enum CellValue: Hashable, Sendable, CustomStringConvertible {
     case null
     case integer(Int64)
@@ -67,6 +82,21 @@ public enum CellValue: Hashable, Sendable, CustomStringConvertible {
         }
     }
 
+    public var sqlLiteral: String {
+        switch self {
+        case .null:
+            return "NULL"
+        case .integer(let v):
+            return String(v)
+        case .real(let v):
+            return v.isFinite ? String(v) : "NULL"
+        case .text(let v):
+            return "'\(v.replacingOccurrences(of: "'", with: "''"))'"
+        case .blob(let data):
+            return Self.formatBlobHex(data)
+        }
+    }
+
     public static func formatBlob(_ data: Data) -> String {
         let hasControlBytes = data.contains { byte in
             byte == 0 || (byte < 0x20 && byte != 0x09 && byte != 0x0A && byte != 0x0D) || byte == 0x7F
@@ -74,7 +104,10 @@ public enum CellValue: Hashable, Sendable, CustomStringConvertible {
         if !hasControlBytes, let text = String(data: data, encoding: .utf8) {
             return text
         }
+        return formatBlobHex(data)
+    }
 
+    public static func formatBlobHex(_ data: Data) -> String {
         let hexDigits: [UInt8] = Array("0123456789ABCDEF".utf8)
         var bytes = [UInt8]()
         bytes.reserveCapacity(data.count * 2 + 3)
@@ -86,6 +119,42 @@ public enum CellValue: Hashable, Sendable, CustomStringConvertible {
         }
         bytes.append(UInt8(ascii: "'"))
         return String(decoding: bytes, as: UTF8.self)
+    }
+
+    public static func formatHexDump(_ data: Data, maxBytes: Int = 65536) -> String {
+        let count = min(data.count, maxBytes)
+        if count == 0 { return "(empty blob)" }
+        let hexDigits: [Character] = Array("0123456789ABCDEF")
+        var lines: [String] = []
+        lines.reserveCapacity((count + 15) / 16)
+        let bytesPerRow = 16
+        var offset = 0
+        while offset < count {
+            let end = min(offset + bytesPerRow, count)
+            let addr = String(format: "%08X", offset)
+            var hexPart = ""
+            hexPart.reserveCapacity(bytesPerRow * 3 + 1)
+            var asciiPart = ""
+            asciiPart.reserveCapacity(bytesPerRow)
+            for i in 0..<bytesPerRow {
+                if i == 8 { hexPart.append(" ") }
+                if offset + i < end {
+                    let b = data[data.startIndex + offset + i]
+                    hexPart.append(hexDigits[Int(b >> 4)])
+                    hexPart.append(hexDigits[Int(b & 0x0F)])
+                    hexPart.append(" ")
+                    asciiPart.append((b >= 0x20 && b <= 0x7E) ? Character(UnicodeScalar(b)) : ".")
+                } else {
+                    hexPart.append("   ")
+                }
+            }
+            lines.append("\(addr)  \(hexPart) |\(asciiPart)|")
+            offset += bytesPerRow
+        }
+        if data.count > maxBytes {
+            lines.append("... (\(data.count - maxBytes) more bytes truncated; use Save to File or Copy for full data)")
+        }
+        return lines.joined(separator: "\n")
     }
 
     public var isNull: Bool {
@@ -163,7 +232,7 @@ public final class DBClient: @unchecked Sendable {
         return handle != nil
     }
 
-    public func open(path: String?) throws {
+    public func open(path: String?, readOnly: Bool = false, create: Bool = true) throws {
         close()
 
         lock.lock()
@@ -176,7 +245,8 @@ public final class DBClient: @unchecked Sendable {
             if let cPath = cPath { free(cPath) }
         }
 
-        guard let h = db_open(cPath, &errPtr) else {
+        let effectiveCreate = readOnly ? false : create
+        guard let h = db_open_with_options(cPath, readOnly, effectiveCreate, &errPtr) else {
             let msg = errPtr.map { String(cString: $0) } ?? "Unknown open error"
             db_free_string(errPtr)
             throw NSError(domain: "DBClient", code: 1, userInfo: [NSLocalizedDescriptionKey: msg])

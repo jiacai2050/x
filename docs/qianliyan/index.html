@@ -129,9 +129,9 @@ Web Browser (HTML/JS) ─[Wasm]─┘</code></pre>
 
           <div class="grid-3">
             <div class="grid-cell">
-              <h3 class="cell-title">Native macOS Performance</h3>
+              <h3 class="cell-title">Native macOS &amp; Multi-Window</h3>
               <p class="cell-desc">
-                Pure SwiftUI interface with sub-second startup, low memory footprint, system dark mode integration, and zero Electron overhead.
+                Pure SwiftUI interface with sub-second startup, low memory footprint, dark mode, independent multi-window support (<kbd>⌘⇧N</kbd>), and zero Electron overhead.
               </p>
             </div>
             <div class="grid-cell">
@@ -149,19 +149,37 @@ Web Browser (HTML/JS) ─[Wasm]─┘</code></pre>
             <div class="grid-cell">
               <h3 class="cell-title">Schema &amp; DDL Inspector</h3>
               <p class="cell-desc">
-                Hierarchical navigation for tables, column types, primary and foreign keys, and indexes, plus one-click inspection of raw <code>CREATE TABLE</code> DDL.
+                Searchable tree for tables, columns, primary keys, indexes, views, and triggers, plus one-click raw DDL inspection and quick row counts.
               </p>
             </div>
             <div class="grid-cell">
-              <h3 class="cell-title">Smooth Grid &amp; Export</h3>
+              <h3 class="cell-title">Cell Inspector &amp; BLOB Preview</h3>
               <p class="cell-desc">
-                Two-way scrollable result grid with adaptive column sizing, cell and row copying, and instant export to CSV or formatted JSON.
+                Press <kbd>Space</kbd> to pretty-print JSON, preview BLOB images, view 16-byte Hex Dumps, save binary files, or copy SQL hex literals (<code>X'...'</code>).
+              </p>
+            </div>
+            <div class="grid-cell">
+              <h3 class="cell-title">Fast Grid, Filter &amp; Export</h3>
+              <p class="cell-desc">
+                Instant row filtering (<kbd>⌘F</kbd>), arrow-key navigation, double-click auto-fit columns, CSV/JSON/<code>INSERT SQL</code> copying, and file export.
+              </p>
+            </div>
+            <div class="grid-cell">
+              <h3 class="cell-title">Read-Only Protection</h3>
+              <p class="cell-desc">
+                Defaults to Read-Write with per-connection <code>SQLITE_OPEN_READONLY</code> toggles (<kbd>⌘⇧L</kbd>) on Home and Sidebar, plus automatic fallback for non-writable files.
+              </p>
+            </div>
+            <div class="grid-cell">
+              <h3 class="cell-title">Primary-Key Editing</h3>
+              <p class="cell-desc">
+                Safely edit cells in-place via <code>UPDATE ... WHERE pk = ...</code> or delete rows with confirmation on tables with primary keys.
               </p>
             </div>
             <div class="grid-cell">
               <h3 class="cell-title">Instant Sample Database</h3>
               <p class="cell-desc">
-                Launch an in-memory e-commerce database with one click to test schema browsing, multi-table JOINs, and query timings immediately.
+                Launch an in-memory e-commerce database in the Web viewer with one click to test schema browsing, multi-table JOINs, and query timings immediately.
               </p>
             </div>
           </div>

@@ -275,3 +275,49 @@ test "C-ABI ffi functions test" {
         err_out = null;
     }
 }
+
+test "C-ABI db_open_with_options read-only test" {
+    const testing = std.testing;
+    const gpa = testing.allocator;
+
+    var tmp = testing.tmpDir(.{});
+    defer tmp.cleanup();
+
+    const db_path = try std.fmt.allocPrintSentinel(gpa, ".zig-cache/tmp/{s}/readonly_test.sqlite", .{tmp.sub_path}, 0);
+    defer gpa.free(db_path);
+
+    // 1. Create and populate database in read-write mode.
+    var err_out: ?[*:0]u8 = null;
+    {
+        const rw_db = ffi.db_open_with_options(db_path.ptr, false, true, &err_out);
+        try testing.expect(rw_db != null);
+        defer ffi.db_close(rw_db);
+
+        const r1 = ffi.db_query(rw_db, "CREATE TABLE notes (id INTEGER PRIMARY KEY, body TEXT);", 0, &err_out);
+        try testing.expect(r1 != null);
+        ffi.db_free_result(r1);
+
+        const r2 = ffi.db_query(rw_db, "INSERT INTO notes VALUES (1, 'hello');", 0, &err_out);
+        try testing.expect(r2 != null);
+        ffi.db_free_result(r2);
+    }
+
+    // 2. Reopen in read-only mode: reads succeed, writes fail.
+    const ro_db = ffi.db_open_with_options(db_path.ptr, true, false, &err_out);
+    try testing.expect(ro_db != null);
+    defer ffi.db_close(ro_db);
+
+    const sel = ffi.db_query(ro_db, "SELECT id, body FROM notes;", 10, &err_out);
+    try testing.expect(sel != null);
+    defer ffi.db_free_result(sel);
+    try testing.expectEqual(@as(u32, 1), sel.?.row_count);
+    try testing.expectEqualStrings("hello", sel.?.values[1].getText().?);
+
+    const ins = ffi.db_query(ro_db, "INSERT INTO notes VALUES (2, 'blocked');", 0, &err_out);
+    try testing.expect(ins == null);
+    try testing.expect(err_out != null);
+    if (err_out) |e_str| {
+        ffi.db_free_string(e_str);
+        err_out = null;
+    }
+}

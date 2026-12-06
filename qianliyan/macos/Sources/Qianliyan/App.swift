@@ -99,6 +99,7 @@ struct WindowContainerView: View {
 
 struct QianliyanCommands: Commands {
     @FocusedValue(\.focusedDBViewModel) var viewModel
+    @Environment(\.openWindow) private var openWindow
 
     var body: some Commands {
         CommandGroup(replacing: .appInfo) {
@@ -121,6 +122,11 @@ struct QianliyanCommands: Commands {
                 viewModel?.createNewDatabase()
             }
             .keyboardShortcut("n", modifiers: .command)
+
+            Button("New Window") {
+                openWindow(id: "main")
+            }
+            .keyboardShortcut("n", modifiers: [.command, .shift])
 
             Divider()
 
@@ -186,6 +192,45 @@ struct QianliyanCommands: Commands {
 
             Divider()
 
+            Button("Filter Results") {
+                if let tab = viewModel?.activeTab {
+                    tab.showFilterBar.toggle()
+                    if !tab.showFilterBar {
+                        tab.filterText = ""
+                    }
+                }
+            }
+            .keyboardShortcut("f", modifiers: .command)
+            .disabled(viewModel?.viewMode != .workspace || viewModel?.activeTab.result == nil)
+
+            Button("Inspect Selected Cell") {
+                viewModel?.inspectSelectedCell()
+            }
+            .keyboardShortcut("i", modifiers: .command)
+            .disabled(
+                viewModel?.viewMode != .workspace ||
+                viewModel?.activeTab.selectedOriginalRow == nil ||
+                viewModel?.activeTab.selectedColIndex == nil
+            )
+
+            Button("Copy Selected Cell") {
+                viewModel?.copySelectedCell()
+            }
+            .keyboardShortcut("c", modifiers: [.command, .shift])
+            .disabled(
+                viewModel?.viewMode != .workspace ||
+                viewModel?.activeTab.selectedOriginalRow == nil ||
+                viewModel?.activeTab.selectedColIndex == nil
+            )
+
+            Button(viewModel?.isReadOnly == true ? "Disable Read-Only Mode" : "Enable Read-Only Mode") {
+                viewModel?.toggleReadOnly()
+            }
+            .keyboardShortcut("l", modifiers: [.command, .shift])
+            .disabled(viewModel?.viewMode != .workspace)
+
+            Divider()
+
             Menu("Batch Size") {
                 ForEach([100, 200, 500, 1000], id: \.self) { size in
                     Button(action: { viewModel?.updateBatchSize(size) }) {
@@ -208,7 +253,7 @@ struct QianliyanApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
 
     var body: some Scene {
-        WindowGroup {
+        WindowGroup(id: "main") {
             WindowContainerView()
         }
         .windowStyle(.titleBar)

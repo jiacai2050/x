@@ -109,6 +109,15 @@ pub export fn db_free(ptr: ?[*]u8, size: usize) void {
 }
 
 pub export fn db_open(path: ?[*:0]const u8, error_out: ?*?[*:0]u8) ?*DbContext {
+    return db_open_with_options(path, false, true, error_out);
+}
+
+pub export fn db_open_with_options(
+    path: ?[*:0]const u8,
+    read_only: bool,
+    create: bool,
+    error_out: ?*?[*:0]u8,
+) ?*DbContext {
     // The C ABI boundary cannot pass a fat-pointer Zig std.mem.Allocator from the Swift host.
     // We use std.heap.c_allocator here to integrate with the OS libc malloc/free runtime safely
     // across threads, paired with db_close() to guarantee symmetrical deallocation.
@@ -125,8 +134,8 @@ pub export fn db_open(path: ?[*:0]const u8, error_out: ?*?[*:0]u8) ?*DbContext {
 
     const driver = SqliteDriver.open(gpa, .{
         .path = path,
-        .read_only = false,
-        .create = true,
+        .read_only = read_only,
+        .create = if (read_only) false else create,
     }) catch |err| {
         setErrorFormatted(gpa, error_out, "Failed to open database: {s}", .{@errorName(err)});
         return null;

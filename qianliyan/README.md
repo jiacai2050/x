@@ -6,13 +6,15 @@ A lightweight, blazing-fast native database client for macOS, powered by a **Zig
 
 ## Features
 
-- **Native & Lightweight**: Pure SwiftUI on macOS. Sub-second startup, low memory usage, native dark mode, and zero Electron bloat. [Download .dmg](https://github.com/jiacai2050/x/releases?q=qianliyan).
+- **Native & Lightweight**: Pure SwiftUI on macOS with multi-window support (`⌘⇧N`). Sub-second startup, low memory usage, native dark mode, and zero Electron bloat. [Download .dmg](https://github.com/jiacai2050/x/releases?q=qianliyan).
 - **Multi-Tab SQL Editor**: Multiple query tabs with execution history and thread-safe cancellation (`⌘.`).
-- **Schema & Index Inspector**: Hierarchical browser for tables, columns, primary keys, indexes, and raw `CREATE TABLE` DDL.
-- **Data Grid & Export**: Fast two-way scrollable table with adaptive column widths, cell/row copying, and CSV/JSON export.
-  - **BLOB Handling**: When copying (double-click cell / Copy Row as CSV or JSON) or exporting `BLOB` columns, valid printable UTF-8 content is output as plain text, while binary data is formatted as a SQL standard hexadecimal literal (`X'...'`), which can be pasted directly into SQL queries (e.g., `WHERE col = X'...'`).
+- **Schema & DDL Inspector**: Searchable hierarchical browser for tables, columns, primary keys, indexes, views, triggers, and raw DDL.
+- **Data Grid, Filtering & Export**: Fast two-way scrollable table with instant row filtering (`⌘F`), keyboard navigation, double-click auto-fit column widths, cell/row copying (CSV / JSON / `INSERT SQL`), and CSV/JSON export.
+  - **Cell Inspector (`Space` / `⌘I`)**: Pretty-print JSON, preview BLOB images (PNG/JPEG/WebP/GIF), inspect UTF-8 or 16-byte Hex Dumps, and export raw binary files.
+  - **BLOB Handling**: When copying (double-click cell / Copy Row as CSV, JSON, or `INSERT SQL`) or exporting `BLOB` columns, valid printable UTF-8 content is output as plain text, while binary data is formatted as a SQL standard hexadecimal literal (`X'...'`), which can be pasted directly into SQL queries (e.g., `WHERE col = X'...'`).
+- **Primary-Key Editing & Read-Only Protection**: Edit cells in-place (`UPDATE ... WHERE pk = ...`) or delete rows with confirmation on tables with primary keys. Defaults to Read-Write with per-connection `SQLITE_OPEN_READONLY` protection (`⌘⇧L`) and automatic fallback for non-writable files.
 - **WebAssembly Version**: 100% client-side Web viewer powered directly by Qianliyan's **Zig Core** in WebAssembly. Zero server uploads, runs privately in your browser. [Try Online](https://jiacai2050.github.io/x/qianliyan/wasm/).
-- **Recent Databases**: Quick-open dashboard with custom aliases, Finder integration, and connection import/export.
+- **Recent Databases**: Quick-open dashboard with custom aliases, per-connection Read-Only toggle, Finder integration, and connection import/export.
 
 ---
 
